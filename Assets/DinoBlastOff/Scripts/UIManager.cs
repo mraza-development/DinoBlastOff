@@ -16,7 +16,7 @@ public class UIManager : MonoBehaviour
 
     [Header("Screens")]
     public GameObject menu;
-    public GameObject levels, shop, dinos, missions, settings, hud, pause, result, ad, confirmReset, confirmExit;
+    public GameObject levels, shop, dinos, missions, settings, credits, hud, pause, result, ad, confirmReset, confirmExit;
     public CanvasGroup fader;
     public TMP_Text[] coinTexts;           // every coin counter on every screen
 
@@ -25,7 +25,7 @@ public class UIManager : MonoBehaviour
     public Button menuShopButton, menuDinosButton, menuMissionsButton, menuSettingsButton, menuExitButton, exitYesButton, exitNoButton, pauseExitButton;
     public Button  pauseButton, resumeButton, pauseRetryButton, pauseSettingsButton, pauseHomeButton;
     public Button retryButton, nextButton, resultShopButton, resultHomeButton, adButton, adCloseButton;
-    public Button resetButton, resetYesButton, resetNoButton;
+    public Button resetButton, resetYesButton, resetNoButton, creditsButton;
     public Button[] backButtons;
 
     [Header("Menu, levels and shop")]
@@ -56,6 +56,7 @@ public class UIManager : MonoBehaviour
     public TMP_Text adTimer;
 
     GameObject current, backTo;            // the screen on show, and where Back goes
+    GameObject creditsBackTo;              // Settings, which keeps its own Back target
     int chosenLevel;
     RunResult lastResult;
     Coroutine adRoutine;
@@ -88,6 +89,7 @@ public class UIManager : MonoBehaviour
         resetButton.onClick.AddListener(() => confirmReset.SetActive(true));
         resetNoButton.onClick.AddListener(() => confirmReset.SetActive(false));
         resetYesButton.onClick.AddListener(() => { SaveSystem.ResetProgress(); game.GoToMenu(); });
+        creditsButton.onClick.AddListener(() => { creditsBackTo = current; Show(credits); });
         foreach (var b in backButtons) b.onClick.AddListener(Back);
 
         for (int i = 0; i < levelButtons.Length; i++)
@@ -111,7 +113,7 @@ public class UIManager : MonoBehaviour
         musicSlider.onValueChanged.AddListener(v => { SaveSystem.Data.music = v; AudioManager.Instance.ApplyVolumes(); });
         sfxSlider.onValueChanged.AddListener(v => { SaveSystem.Data.sfx = v; AudioManager.Instance.ApplyVolumes(); });
 
-        foreach (var screen in new[] { menu, levels, shop, dinos, missions, settings, hud, pause, result, ad, confirmReset, confirmExit }) screen.SetActive(false);
+        foreach (var screen in new[] { menu, levels, shop, dinos, missions, settings, credits, hud, pause, result, ad, confirmReset, confirmExit }) screen.SetActive(false);
         StartCoroutine(Fade(1f, 0f, null));
     }
 
@@ -139,6 +141,7 @@ public class UIManager : MonoBehaviour
         else if (current == menu) confirmExit.SetActive(true);
         else if (current == hud) game.Pause();
         else if (current == pause) game.Resume();
+        else if (current == credits) Show(creditsBackTo);
         else if (current == levels || current == shop || current == dinos || current == missions || current == settings)
         {
             confirmReset.SetActive(false);

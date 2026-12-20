@@ -67,7 +67,7 @@ public static class AssetBuilder
 
     public static Sprite Icon(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"{Root}/Art/UI/{name}.png");
 
-    static void MakeFont()
+    public static void MakeFont()
     {
         string path = Root + "/Art/Fonts/Lilita SDF.asset";
         Font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);

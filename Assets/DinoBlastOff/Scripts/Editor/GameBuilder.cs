@@ -444,6 +444,7 @@ public static class GameBuilder
 
         MakeResult(root, ui);
         MakeSettings(root, ui, backs);
+        MakeCredits(root, ui, backs);
 
         // Exit question, on top of the menu or the pause screen
         var exit = Screen("ConfirmExit", root, true);
@@ -586,8 +587,7 @@ public static class GameBuilder
         ui.musicSlider = VolumeSlider(panel, "Music", 165f);
         ui.sfxSlider = VolumeSlider(panel, "Sound", 35f);
         ui.resetButton = TextButton("Reset", panel, Mid, new Vector2(0f, -115f), new Vector2(460f, 110f), "Red", "RESET PROGRESS", 42);
-        Text("Credits", panel, Mid, new Vector2(0f, -245f), new Vector2(860f, 110f), 27,
-            "Models: Quaternius, Kenney   Sounds: Kenney, rubberduck\nMusic: MintoDog, Pro Sensory   Font: Lilita One", Palette.Choco, false);
+        MakeCreditsButton(panel, ui);
 
         var confirm = Screen("ConfirmReset", screen, true);
         ui.confirmReset = confirm.gameObject;
@@ -595,6 +595,78 @@ public static class GameBuilder
         Text("Ask", box, Mid, new Vector2(0f, 80f), new Vector2(700f, 130f), 48, "Delete all coins, stars\nand upgrades?", Palette.Choco, false);
         ui.resetNoButton = TextButton("No", box, Mid, new Vector2(-165f, -90f), new Vector2(290f, 130f), "Green", "KEEP", 56);
         ui.resetYesButton = TextButton("Yes", box, Mid, new Vector2(165f, -90f), new Vector2(290f, 130f), "Red", "DELETE", 56);
+    }
+
+    static void MakeCreditsButton(Transform settingsPanel, UIManager ui) =>
+        ui.creditsButton = TextButton("CreditsButton", settingsPanel, Mid, new Vector2(0f, -245f), new Vector2(460f, 110f), "Teal", "CREDITS", 42);
+
+    // A scrolling list that rolls up by itself. The words come from Data/Credits.txt.
+    static void MakeCredits(Transform root, UIManager ui, System.Collections.Generic.List<Button> backs)
+    {
+        var screen = Screen("Credits", root, true);
+        ui.credits = screen.gameObject;
+        var panel = Panel(screen, new Vector2(1500f, 820f));
+        Ribbon(panel, "CREDITS", 20f);
+        backs.Add(BackButton(screen));
+
+        var viewport = Img("Viewport", panel, "", Color.clear, true);     // clear, but it catches drags
+        Stretch(viewport);
+        viewport.rectTransform.offsetMin = new Vector2(80f, 60f);
+        viewport.rectTransform.offsetMax = new Vector2(-80f, -110f);
+        viewport.gameObject.AddComponent<RectMask2D>();
+
+        var text = Text("Text", viewport.transform, Top, Vector2.zero, Vector2.zero, 42, "", Palette.Choco, false);
+        var content = text.rectTransform;
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = Vector2.one;
+        content.pivot = new Vector2(0.5f, 1f);
+        content.sizeDelta = Vector2.zero;
+        text.alignment = TextAlignmentOptions.Top;
+        text.lineSpacing = 8f;
+        text.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = viewport.rectTransform;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.scrollSensitivity = 40f;
+        var roll = viewport.gameObject.AddComponent<CreditsRoll>();
+        roll.text = text;
+        roll.source = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/Credits.txt");
+    }
+
+    // Menu: Dino Blast-Off > Add Credits Screen
+    // Adds the Credits button to Settings and the Credits screen to the saved scene,
+    // without rebuilding the rest of it. Running it again remakes both.
+    [MenuItem("Dino Blast-Off/Add Credits Screen")]
+    public static void AddCreditsScreen()
+    {
+        string path = Root + "/Scenes/DinoBlastOff.unity";
+        if (EditorSceneManager.GetActiveScene().path != path) EditorSceneManager.OpenScene(path);
+        AssetBuilder.MakeFont();               // loads the Lilita font the UI text uses
+        var ui = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+        var settingsPanel = ui.settings.transform.Find("Panel");
+        foreach (var name in new[] { "Credits", "CreditsButton" })
+        {
+            var old = settingsPanel.Find(name);   // "Credits" was the old small text
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+        }
+        MakeCreditsButton(settingsPanel, ui);
+
+        var backs = ui.backButtons.Where(b => b != null).ToList();
+        if (ui.credits != null)
+        {
+            backs.Remove(ui.credits.transform.Find("Back").GetComponent<Button>());
+            Object.DestroyImmediate(ui.credits);
+        }
+        MakeCredits(ui.transform, ui, backs);
+        ui.credits.transform.SetSiblingIndex(ui.settings.transform.GetSiblingIndex() + 1);
+        ui.backButtons = backs.ToArray();
+
+        EditorUtility.SetDirty(ui);
+        EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
+        EditorSceneManager.SaveScene(ui.gameObject.scene);
+        Debug.Log("Credits screen added");
     }
 
     static Slider VolumeSlider(Transform panel, string icon, float y)

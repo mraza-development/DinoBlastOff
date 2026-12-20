@@ -1,0 +1,36 @@
+<size=64><color=#E2584A>DINO BLAST-OFF!</color></size>
+
+<size=50><color=#F0881E>GAME BY</color></size>
+YOUR NAME
+CG223 Game Development, Air University
+
+<size=50><color=#F0881E>3D MODELS</color></size>
+Dinosaurs, plants, rocks, clouds, coin and mountains
+Quaternius (CC0)
+Apple, banana and grapes
+Kenney (CC0)
+Found on poly.pizza
+
+<size=50><color=#F0881E>MUSIC</color></size>
+Joyful Jungle - MintoDog (CC0)
+Chill Jungle - Pro Sensory (CC0)
+From opengameart.org
+
+<size=50><color=#F0881E>SOUND EFFECTS</color></size>
+Kenney sound packs - kenney.nl (CC0)
+100 CC0 SFX - rubberduck, opengameart.org
+
+<size=50><color=#F0881E>FONT</color></size>
+Lilita One - SIL Open Font License
+
+<size=50><color=#F0881E>MADE FOR THIS GAME</color></size>
+Logo, icons, world map, rocket packs,
+pterodactyl, whirlwind, islands, volcano
+and the cartoon, ground and sky shaders
+
+<size=50><color=#F0881E>TOOLS</color></size>
+Unity 6, Cinemachine, TextMesh Pro
+AI help: Claude by Anthropic
+(see the AI-use log)
+
+<size=50><color=#F0881E>THANK YOU FOR PLAYING!</color></size>

@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1a17ab1721b5ae40bb8fb47d0e06777, type: 3}
+  m_Name: GameCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::GameCatalog
+  rexy: {fileID: 11400000, guid: f709e736255cf8049926c877388fc2a7, type: 2}
+  levels:
+  - {fileID: 11400000, guid: 87cd531706a655c4da14a448a303026f, type: 2}
+  - {fileID: 11400000, guid: da63eb2c8e362244cbbb3caf1be53447, type: 2}
+  - {fileID: 11400000, guid: e0c6f1b0bd9796e409e52772bb8bc3a5, type: 2}
+  - {fileID: 11400000, guid: 1ce546cfed43b4a4aaf96e8955ede23d, type: 2}
+  - {fileID: 11400000, guid: 39f16426202fafa4dbd1139fd310ad5b, type: 2}
+  upgrades:
+  - {fileID: 11400000, guid: 09b6b0af5ec2b4242bf5c613cc41864d, type: 2}
+  - {fileID: 11400000, guid: abb3520bb4c4fee418e1ea33443dae16, type: 2}
+  - {fileID: 11400000, guid: b70c83c51b0d4cd48b47cc016f6f986a, type: 2}
+  - {fileID: 11400000, guid: 6b500c6b37fabd449bcb4c78f6b7511f, type: 2}
+  dinos:
+  - {fileID: 11400000, guid: bc76bffad2a2b65439acaaeef0c3d4bc, type: 2}
+  - {fileID: 11400000, guid: d24449f9c6c536d4aa86df79cba5de0d, type: 2}
+  - {fileID: 11400000, guid: 6b5f9335295e2c54786d9b0d1db182b1, type: 2}
+  - {fileID: 11400000, guid: 82073cbb0aff7fa40aa953211ed0da26, type: 2}
+  - {fileID: 11400000, guid: 8be15889619f144428e28b3256f6d8fd, type: 2}
+  - {fileID: 11400000, guid: cad45120b7f778942a5a9c3ac7b31af7, type: 2}
+  missions:
+  - text: Eat 20 fruits
+    stat: 0
+    target: 20
+    reward: 40
+  - text: Collect 30 coins in the air
+    stat: 1
+    target: 30
+    reward: 50
+  - text: Make 2 combo blasts
+    stat: 2
+    target: 2
+    reward: 60
+  - text: Do 3 perfect jumps
+    stat: 3
+    target: 3
+    reward: 80
+  - text: Win 3 levels
+    stat: 5
+    target: 3
+    reward: 100
+  - text: Grab 4 power-ups
+    stat: 7
+    target: 4
+    reward: 100
+  - text: Fly 150 m high
+    stat: 4
+    target: 150
+    reward: 150
+  - text: Win 3 times without a hit
+    stat: 8
+    target: 3
+    reward: 200
+  - text: Make 15 combo blasts
+    stat: 2
+    target: 15
+    reward: 200
+  - text: Fly through 12 rings
+    stat: 6
+    target: 12
+    reward: 200
+  - text: Eat 250 fruits
+    stat: 0
+    target: 250
+    reward: 300
+  - text: Fly 240 m high
+    stat: 4
+    target: 240
+    reward: 500
+  coinsPerMetre: 0.3

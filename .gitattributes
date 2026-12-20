@@ -1,0 +1,26 @@
+# Let Git detect text vs binary itself (some Unity .asset files are binary)
+* text=auto
+
+# Unity scene and asset files: use Unity's Smart Merge when merging
+*.unity      merge=unityyamlmerge
+*.prefab     merge=unityyamlmerge
+*.asset      merge=unityyamlmerge
+*.mat        merge=unityyamlmerge
+*.anim       merge=unityyamlmerge
+*.controller merge=unityyamlmerge
+
+*.cs diff=csharp
+
+# Always binary
+*.png  binary
+*.jpg  binary
+*.psd  binary
+*.fbx  binary
+*.glb  binary
+*.ogg  binary
+*.mp3  binary
+*.wav  binary
+*.ttf  binary
+*.otf  binary
+*.docx binary
+*.pdf  binary

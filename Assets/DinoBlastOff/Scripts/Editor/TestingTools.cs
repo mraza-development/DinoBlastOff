@@ -52,6 +52,25 @@ public static class TestingTools
     [MenuItem("Dino Blast-Off/Testing/Test Camera Shake", true)]
     static bool CanTestShake() => EditorApplication.isPlaying;
 
+    // Ticked: the weather call fails as if there were no internet. Takes effect when Play mode starts.
+    const string OfflineMenu = "Dino Blast-Off/Testing/Pretend Offline";
+
+    [MenuItem(OfflineMenu)]
+    static void TogglePretendOffline()
+    {
+        bool on = PlayerPrefs.GetInt(OnlineWeather.PretendOfflineKey) == 0;
+        PlayerPrefs.SetInt(OnlineWeather.PretendOfflineKey, on ? 1 : 0);
+        PlayerPrefs.Save();
+        Debug.Log(on ? "Pretend Offline is ON: restart Play mode to see the offline message." : "Pretend Offline is OFF.");
+    }
+
+    [MenuItem(OfflineMenu, true)]
+    static bool ShowPretendOffline()
+    {
+        Menu.SetChecked(OfflineMenu, PlayerPrefs.GetInt(OnlineWeather.PretendOfflineKey) == 1);
+        return true;
+    }
+
     [MenuItem("Dino Blast-Off/Testing/Reset Save")]
     static void ResetSave()
     {

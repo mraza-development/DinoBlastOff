@@ -401,6 +401,7 @@ public static class GameBuilder
         ui.menuSettingsButton = LabelButton("Settings", menu, new Vector2(1f, 0f), new Vector2(-300f, 110f), "Grey", "Gear", "SETTINGS");
         ui.bestText = Text("Best", menu, new Vector2(0.27f, 0f), new Vector2(0f, 60f), new Vector2(1000f, 60f), 38, "", Palette.Cream);
         coins.Add(CoinCounter(menu));
+        MakeOnlineWeather(menu);
 
         // Adventure map
         var levels = Screen("Levels", root, true);
@@ -633,6 +634,35 @@ public static class GameBuilder
         var roll = viewport.gameObject.AddComponent<CreditsRoll>();
         roll.text = text;
         roll.source = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/Credits.txt");
+    }
+
+    // The weather report on the main menu, under the coin counter. OnlineWeather fills it in.
+    static void MakeOnlineWeather(Transform menu)
+    {
+        var board = Img("WeatherBoard", menu, "Pill", new Color(1f, 1f, 1f, 0.9f));
+        Place(board.rectTransform, TopRight, new Vector2(-370f, -215f), new Vector2(660f, 120f));
+        var text = Text("Report", board.transform, Mid, new Vector2(0f, 2f), new Vector2(600f, 100f), 34, "", Palette.Cream);
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 20f;
+        var online = board.gameObject.AddComponent<OnlineWeather>();
+        online.label = text;
+    }
+
+    // Menu: Dino Blast-Off > Add Online Weather
+    // Adds the weather report to the main menu of the saved scene. Running it again remakes it.
+    [MenuItem("Dino Blast-Off/Add Online Weather")]
+    public static void AddOnlineWeather()
+    {
+        string path = Root + "/Scenes/DinoBlastOff.unity";
+        if (EditorSceneManager.GetActiveScene().path != path) EditorSceneManager.OpenScene(path);
+        AssetBuilder.MakeFont();
+        var ui = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+        var old = ui.menu.transform.Find("WeatherBoard");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        MakeOnlineWeather(ui.menu.transform);
+        EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
+        EditorSceneManager.SaveScene(ui.gameObject.scene);
+        Debug.Log("Online weather added");
     }
 
     // Menu: Dino Blast-Off > Add Credits Screen

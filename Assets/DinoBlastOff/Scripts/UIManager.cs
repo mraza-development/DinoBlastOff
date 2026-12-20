@@ -262,7 +262,9 @@ public class UIManager : MonoBehaviour
     {
         lastResult = r;
         resultTitle.text = !r.won ? "SO CLOSE!" : r.lastLevel ? "YOU BEAT THE GAME!" : "YOU DID IT!";
-        resultStats.text = $"Height {r.height:0} / {game.Level.goalHeight:0} m     Distance {r.distance:0} m" + (r.newBest ? "\n<color=#E2584A>NEW BEST!</color>" : "");
+        string extras = (r.newBest ? "<color=#E2584A>NEW BEST!</color>   " : "")
+            + (r.weatherBonus > 0f ? $"<color=#46C8D2>Weather bonus +{r.weatherBonus * 100f:0}%</color>" : "");
+        resultStats.text = $"Height {r.height:0} / {game.Level.goalHeight:0} m     Distance {r.distance:0} m" + (extras != "" ? "\n" + extras : "");
         starLabels[0].text = "Reach the goal";
         starLabels[1].text = $"{game.Level.coinsForStar} coins";
         starLabels[2].text = "No hits";

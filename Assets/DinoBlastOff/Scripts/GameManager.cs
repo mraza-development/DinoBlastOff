@@ -10,7 +10,7 @@ public struct RunResult
 {
     public bool won, coinStar, safeStar, newBest, lastLevel;
     public int stars, pickedCoins, heightCoins, winBonus, total;
-    public float height, distance;
+    public float height, distance, weatherBonus;
 }
 
 // Owns the game state and the rules between runs: rewards, stars and unlocking.
@@ -138,7 +138,8 @@ public class GameManager : MonoBehaviour
             lastLevel = levelIndex == catalog.levels.Length - 1
         };
         r.stars = (won ? 1 : 0) + (r.coinStar ? 1 : 0) + (r.safeStar ? 1 : 0);
-        r.total = Mathf.RoundToInt((r.pickedCoins + r.heightCoins + r.winBonus) * catalog.Dino.coinMultiplier);
+        r.weatherBonus = OnlineWeather.CoinBonus;   // 0 when offline
+        r.total = Mathf.RoundToInt((r.pickedCoins + r.heightCoins + r.winBonus) * catalog.Dino.coinMultiplier * (1f + r.weatherBonus));
         Missions.Best(Stat.Height, Mathf.FloorToInt(r.height));
         if (won) Missions.Add(Stat.Wins);
         if (r.safeStar) Missions.Add(Stat.CleanWins);

@@ -10,46 +10,49 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 178de2c93152e7d4cbf5051716afd55d, type: 3}
-  m_Name: Level4_CrystalCoast
+  m_Name: Level08_MoonlitLagoon
   m_EditorClassIdentifier: Assembly-CSharp::LevelConfig
-  levelName: Crystal Coast
-  hint: Fly through rings for a boost!
-  goalHeight: 190
-  coinsForStar: 12
-  winBonus: 140
+  levelName: Moonlit Lagoon
+  hint: Follow the rings through the night!
+  goalHeight: 215
+  coinsForStar: 14
+  winBonus: 200
   spacing: 12.5
-  spacingGrowth: 1.08
+  spacingGrowth: 1.07
   heightSpread: 4
   twinChance: 0.5
   twinGap: 6
   coinChance: 0.85
-  ringChance: 0.28
-  powerChance: 0.08
+  ringChance: 0.3
+  powerChance: 0.1
   hazards:
   - prefab: {fileID: 8474879414453062086, guid: 9b03c66a914d17b499ecd27242856d98, type: 3}
-    startHeight: 40
-    chance: 0.35
+    startHeight: 30
+    chance: 0.3
   - prefab: {fileID: 3787257133120729567, guid: 405db31dc533ad14cb5a96a778411c87, type: 3}
-    startHeight: 110
-    chance: 0.2
+    startHeight: 70
+    chance: 0.3
+  - prefab: {fileID: 7193183209559903610, guid: 7eedb5a7e52e28c43b5ead3f7289ad00, type: 3}
+    startHeight: 150
+    chance: 0.15
   spawnAhead: 30
   despawnBehind: 28
   minSpawnHeight: 3
-  skyTop: {r: 0.10980392, g: 0.6039216, b: 0.8156863, a: 1}
-  skyBottom: {r: 0.76862746, g: 0.972549, b: 0.9411765, a: 1}
-  ground: {r: 0.95686275, g: 0.8627451, b: 0.5803922, a: 1}
-  mountains: {r: 0.34509805, g: 0.6901961, b: 0.6745098, a: 1}
-  clouds: {r: 1, g: 1, b: 1, a: 1}
-  sun: {r: 1, g: 0.9647059, b: 0.8627451, a: 1}
+  skyTop: {r: 0.105882354, g: 0.16470589, b: 0.36078432, a: 1}
+  skyBottom: {r: 0.2901961, g: 0.43529412, b: 0.65882355, a: 1}
+  ground: {r: 0.7882353, g: 0.7254902, b: 0.5411765, a: 1}
+  mountains: {r: 0.18039216, g: 0.30588236, b: 0.43137255, a: 1}
+  clouds: {r: 0.6862745, g: 0.7529412, b: 0.8627451, a: 1}
+  sun: {r: 0.65882355, g: 0.7529412, b: 1, a: 1}
   decor:
   - {fileID: 630830701929602188, guid: 825debb6e3becba46ba8662f5f6d3598, type: 3}
   - {fileID: 15657401565254895, guid: fad534f875bcf564abb2d4491b64aa5a, type: 3}
-  - {fileID: 630830701929602188, guid: 825debb6e3becba46ba8662f5f6d3598, type: 3}
   - {fileID: 8627170149996474311, guid: d0d91702b5fdf0b47aeab0c11b75273f, type: 3}
   - {fileID: 1140007995643166024, guid: 074f9fcfa289959449bd6d01219a2515, type: 3}
+  - {fileID: 15657401565254895, guid: fad534f875bcf564abb2d4491b64aa5a, type: 3}
   animals:
   - {fileID: 2585292583849970745, guid: ab1c13b2c5f919d4a9f4243806f03fa5, type: 3}
-  - {fileID: 5173512346640786685, guid: e6556529b8e594a45be9f7c3b33f9d58, type: 3}
+  - {fileID: 5370153941978505020, guid: dc09b20668d8d4542b514353e3003522, type: 3}
   seaStart: 16
   volcano: 0
   climaxMusic: 0

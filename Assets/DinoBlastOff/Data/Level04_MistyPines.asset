@@ -10,13 +10,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 178de2c93152e7d4cbf5051716afd55d, type: 3}
-  m_Name: Level2_RainyRidge
+  m_Name: Level04_MistyPines
   m_EditorClassIdentifier: Assembly-CSharp::LevelConfig
-  levelName: Rainy Ridge
-  hint: Dodge the angry rain clouds!
-  goalHeight: 130
-  coinsForStar: 10
-  winBonus: 80
+  levelName: Misty Pines
+  hint: Storm clouds hide in the mist!
+  goalHeight: 145
+  coinsForStar: 11
+  winBonus: 100
   spacing: 10
   spacingGrowth: 1.05
   heightSpread: 4
@@ -27,28 +27,30 @@ MonoBehaviour:
   powerChance: 0.08
   hazards:
   - prefab: {fileID: 8474879414453062086, guid: 9b03c66a914d17b499ecd27242856d98, type: 3}
-    startHeight: 25
-    chance: 0.45
+    startHeight: 20
+    chance: 0.5
+  - prefab: {fileID: 3787257133120729567, guid: 405db31dc533ad14cb5a96a778411c87, type: 3}
+    startHeight: 100
+    chance: 0.15
   spawnAhead: 30
   despawnBehind: 28
   minSpawnHeight: 3
-  skyTop: {r: 0.2901961, g: 0.49803922, b: 0.65882355, a: 1}
-  skyBottom: {r: 0.76862746, g: 0.8666667, b: 0.8862745, a: 1}
-  ground: {r: 0.37254903, g: 0.64705884, b: 0.32156864, a: 1}
-  mountains: {r: 0.36078432, g: 0.5019608, b: 0.53333336, a: 1}
-  clouds: {r: 0.8627451, g: 0.9019608, b: 0.9254902, a: 1}
-  sun: {r: 0.89411765, g: 0.93333334, b: 0.95686275, a: 1}
+  skyTop: {r: 0.42352942, g: 0.5411765, b: 0.5803922, a: 1}
+  skyBottom: {r: 0.83137256, g: 0.87058824, b: 0.85490197, a: 1}
+  ground: {r: 0.30588236, g: 0.5411765, b: 0.3529412, a: 1}
+  mountains: {r: 0.43137255, g: 0.54901963, b: 0.54901963, a: 1}
+  clouds: {r: 0.9019608, g: 0.9254902, b: 0.91764706, a: 1}
+  sun: {r: 0.9098039, g: 0.93333334, b: 0.9254902, a: 1}
   decor:
   - {fileID: 333006768071775324, guid: a4a6a6d13e1cb6441bd052bb5f5934ac, type: 3}
   - {fileID: 333006768071775324, guid: a4a6a6d13e1cb6441bd052bb5f5934ac, type: 3}
-  - {fileID: 333006768071775324, guid: a4a6a6d13e1cb6441bd052bb5f5934ac, type: 3}
-  - {fileID: 1140007995643166024, guid: 074f9fcfa289959449bd6d01219a2515, type: 3}
-  - {fileID: 8627170149996474311, guid: d0d91702b5fdf0b47aeab0c11b75273f, type: 3}
   - {fileID: 5557790277108744456, guid: 25910a2b00f28b94498ef06f95e6a43e, type: 3}
   - {fileID: 2725445097177914093, guid: 24d32328e9bbd714a835fe8f94371818, type: 3}
+  - {fileID: 333006768071775324, guid: a4a6a6d13e1cb6441bd052bb5f5934ac, type: 3}
+  - {fileID: 1140007995643166024, guid: 074f9fcfa289959449bd6d01219a2515, type: 3}
   animals:
   - {fileID: 8876911130184391998, guid: f74d6ff17027c8049aeb5b7a86aa5440, type: 3}
-  - {fileID: 5370153941978505020, guid: dc09b20668d8d4542b514353e3003522, type: 3}
+  - {fileID: 2585292583849970745, guid: ab1c13b2c5f919d4a9f4243806f03fa5, type: 3}
   seaStart: 0
   volcano: 0
   climaxMusic: 0

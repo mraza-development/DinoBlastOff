@@ -5,10 +5,12 @@ using UnityEngine;
 [Serializable]
 public class SaveData
 {
+    public const int LevelCount = 10;      // must match the number of levels in the catalog
+
     public int coins;
     public int[] upgrades = new int[4];    // level of each upgrade, same order as the catalog
     public int unlockedLevel;              // highest level index the player may play
-    public int[] stars = new int[5];
+    public int[] stars = new int[LevelCount];
     public float bestHeight, bestDistance;
     public bool[] ownedDinos = { true, false, false, false, false, false };
     public int[] stats = new int[9];       // mission counters, same order as the Stat enum
@@ -32,7 +34,19 @@ public static class SaveSystem
         if (json == "") return new SaveData();
         var loaded = JsonUtility.FromJson<SaveData>(json);
         Array.Resize(ref loaded.ownedDinos, 6);   // saves from older versions had fewer dinosaurs
+        if (loaded.stars.Length == 5) MoveToTenLevels(loaded);
+        Array.Resize(ref loaded.stars, SaveData.LevelCount);
         return loaded;
+    }
+
+    // Version 2 had 5 levels. Each one is now the first of a pair on the map (old level n became 2n-1),
+    // so move its stars there and keep the player's place on the map.
+    static void MoveToTenLevels(SaveData save)
+    {
+        var old = save.stars;
+        save.stars = new int[SaveData.LevelCount];
+        for (int i = 0; i < old.Length; i++) save.stars[i * 2] = old[i];
+        save.unlockedLevel *= 2;
     }
 
     public static void Save()

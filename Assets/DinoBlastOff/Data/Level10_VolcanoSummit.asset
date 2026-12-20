@@ -10,48 +10,48 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 178de2c93152e7d4cbf5051716afd55d, type: 3}
-  m_Name: Level5_MeteorMountain
+  m_Name: Level10_VolcanoSummit
   m_EditorClassIdentifier: Assembly-CSharp::LevelConfig
-  levelName: Meteor Mountain
-  hint: Watch out for falling meteors!
-  goalHeight: 240
-  coinsForStar: 15
-  winBonus: 300
-  spacing: 12.5
-  spacingGrowth: 1.06
+  levelName: Volcano Summit
+  hint: The final climb! Reach the summit!
+  goalHeight: 270
+  coinsForStar: 18
+  winBonus: 400
+  spacing: 12
+  spacingGrowth: 1.055
   heightSpread: 4
   twinChance: 0.5
   twinGap: 6
   coinChance: 0.7
-  ringChance: 0.18
-  powerChance: 0.1
+  ringChance: 0.15
+  powerChance: 0.12
   hazards:
   - prefab: {fileID: 7193183209559903610, guid: 7eedb5a7e52e28c43b5ead3f7289ad00, type: 3}
-    startHeight: 25
-    chance: 0.5
+    startHeight: 20
+    chance: 0.55
   - prefab: {fileID: 3787257133120729567, guid: 405db31dc533ad14cb5a96a778411c87, type: 3}
-    startHeight: 90
-    chance: 0.3
+    startHeight: 70
+    chance: 0.35
   - prefab: {fileID: 8474879414453062086, guid: 9b03c66a914d17b499ecd27242856d98, type: 3}
-    startHeight: 140
-    chance: 0.2
+    startHeight: 130
+    chance: 0.25
   spawnAhead: 30
   despawnBehind: 28
   minSpawnHeight: 3
-  skyTop: {r: 0.32941177, g: 0.15686275, b: 0.42352942, a: 1}
-  skyBottom: {r: 1, g: 0.6039216, b: 0.38431373, a: 1}
-  ground: {r: 0.5411765, g: 0.3529412, b: 0.4, a: 1}
-  mountains: {r: 0.36862746, g: 0.21960784, b: 0.34509805, a: 1}
-  clouds: {r: 0.9411765, g: 0.6745098, b: 0.59607846, a: 1}
-  sun: {r: 1, g: 0.76862746, b: 0.6117647, a: 1}
+  skyTop: {r: 0.16470589, g: 0.0627451, b: 0.1882353, a: 1}
+  skyBottom: {r: 1, g: 0.41568628, b: 0.22745098, a: 1}
+  ground: {r: 0.3529412, g: 0.22745098, b: 0.26666668, a: 1}
+  mountains: {r: 0.24313726, g: 0.14117648, b: 0.21960784, a: 1}
+  clouds: {r: 0.84705883, g: 0.5411765, b: 0.47843137, a: 1}
+  sun: {r: 1, g: 0.6901961, b: 0.5019608, a: 1}
   decor:
   - {fileID: 1140007995643166024, guid: 074f9fcfa289959449bd6d01219a2515, type: 3}
-  - {fileID: 333006768071775324, guid: a4a6a6d13e1cb6441bd052bb5f5934ac, type: 3}
-  - {fileID: 1140007995643166024, guid: 074f9fcfa289959449bd6d01219a2515, type: 3}
   - {fileID: 1874972329653864395, guid: 6185b6b0e23568a44b69e287b496829b, type: 3}
+  - {fileID: 1140007995643166024, guid: 074f9fcfa289959449bd6d01219a2515, type: 3}
   - {fileID: 5557790277108744456, guid: 25910a2b00f28b94498ef06f95e6a43e, type: 3}
+  - {fileID: 1140007995643166024, guid: 074f9fcfa289959449bd6d01219a2515, type: 3}
   animals:
-  - {fileID: 522138827017181537, guid: 098c25a00bb229f40b195d5755e957ca, type: 3}
+  - {fileID: 5173512346640786685, guid: e6556529b8e594a45be9f7c3b33f9d58, type: 3}
   - {fileID: 8876911130184391998, guid: f74d6ff17027c8049aeb5b7a86aa5440, type: 3}
   seaStart: 0
   volcano: 1

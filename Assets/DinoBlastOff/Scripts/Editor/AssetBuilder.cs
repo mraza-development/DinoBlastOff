@@ -495,50 +495,7 @@ public static class AssetBuilder
             Dino("Titan", "Apatosaurus", 2000, 3.2f, 0.68f, new Vector2(0.5f, 0.6f), d => { d.perkText = "Earns 50% more coins"; d.coinMultiplier = 1.5f; d.menuDistance = 1.45f; })
         };
 
-        var levels = new[]
-        {
-            Level("Level1_JungleJump", "Jungle Jump", "Catch fruit to refuel!", 100, 10, 50, l =>
-            {
-                Look(l, "2F9BE6", "C9F1FA", "8CC63F", "6BAE9C", "FFFFFF", "FFF4DC");
-                l.spacing = 9.5f; l.spacingGrowth = 1.04f; l.coinChance = 0.7f; l.powerChance = 0.06f;
-                l.decor = Pieces("Palm1", "Palm2", "Palm1", "Bush", "PlantBig", "Fern");
-                l.animals = Pieces("Apatosaurus", "Parasaurolophus", "Triceratops");
-            }),
-            Level("Level2_RainyRidge", "Rainy Ridge", "Dodge the angry rain clouds!", 130, 10, 80, l =>
-            {
-                Look(l, "4A7FA8", "C4DDE2", "5FA552", "5C8088", "DCE6EC", "E4EEF4");
-                l.spacing = 10f; l.coinChance = 0.65f;
-                l.hazards = new[] { Rule("RainCloud", 25, 0.45f) };
-                l.decor = Pieces("Pine", "Pine", "Pine", "Rock", "Bush", "Mushroom", "Fern");
-                l.animals = Pieces("Stegosaurus", "Parasaurolophus");
-            }),
-            Level("Level3_PteroCanyon", "Ptero Canyon", "Pterodactyls fly up and down!", 160, 12, 120, l =>
-            {
-                Look(l, "3E9AD2", "FFE2AE", "EBAE5C", "CC7A50", "FFF4E0", "FFE8BE");
-                l.spacing = 10f; l.spacingGrowth = 1.045f; l.coinChance = 0.65f;
-                l.hazards = new[] { Rule("Pterodactyl", 25, 0.35f), Rule("RainCloud", 100, 0.1f) };
-                l.decor = Pieces("Cactus", "Cactus", "Mesa", "Rock", "Cactus", "Bone", "Rock");
-                l.animals = Pieces("Triceratops", "Velociraptor");
-            }),
-            Level("Level4_CrystalCoast", "Crystal Coast", "Fly through rings for a boost!", 190, 12, 140, l =>
-            {
-                Look(l, "1C9AD0", "C4F8F0", "F4DC94", "58B0AC", "FFFFFF", "FFF6DC");
-                l.spacing = 12.5f; l.spacingGrowth = 1.08f; l.coinChance = 0.85f; l.ringChance = 0.28f;
-                l.hazards = new[] { Rule("RainCloud", 40, 0.35f), Rule("Pterodactyl", 110, 0.2f) };
-                l.decor = Pieces("Palm2", "Palm1", "Palm2", "Bush", "Rock");
-                l.animals = Pieces("Apatosaurus", "Velociraptor");
-                l.seaStart = 16f;
-            }),
-            Level("Level5_MeteorMountain", "Meteor Mountain", "Watch out for falling meteors!", 240, 15, 300, l =>
-            {
-                Look(l, "54286C", "FF9A62", "8A5A66", "5E3858", "F0AC98", "FFC49C");
-                l.spacing = 12.5f; l.spacingGrowth = 1.06f; l.coinChance = 0.7f; l.ringChance = 0.18f; l.powerChance = 0.1f;
-                l.hazards = new[] { Rule("Meteor", 25, 0.5f), Rule("Pterodactyl", 90, 0.3f), Rule("RainCloud", 140, 0.2f) };
-                l.decor = Pieces("Rock", "Pine", "Rock", "Bone", "Mushroom");
-                l.animals = Pieces("Triceratops", "Stegosaurus");
-                l.volcano = l.climaxMusic = true;
-            })
-        };
+        var levels = MakeLevels();
 
         var upgrades = new[]
         {
@@ -557,7 +514,115 @@ public static class AssetBuilder
             M("Fly through 12 rings", Stat.Rings, 12, 200), M("Eat 250 fruits", Stat.Fruit, 250, 300), M("Fly 240 m high", Stat.Height, 240, 500)
         };
         var rexyCfg = Asset<RexyConfig>("RexyConfig", c => { });
-        return Asset<GameCatalog>("GameCatalog", c => { c.rexy = rexyCfg; c.levels = levels; c.upgrades = upgrades; c.dinos = dinos; c.missions = missions; });
+        var catalog = Asset<GameCatalog>("GameCatalog", c => { c.rexy = rexyCfg; c.levels = levels; c.upgrades = upgrades; c.dinos = dinos; c.missions = missions; });
+        catalog.levels = levels;               // keep the level list in step with the code, even for an old catalog
+        EditorUtility.SetDirty(catalog);
+        return catalog;
+    }
+
+    // ---------- levels ----------
+    // Ten levels in play order: two on each part of the island. The second one in each part is a
+    // harder return visit with a new look, so the curve rises in steps with a calmer level in between.
+    // Assets are only created if missing, so balancing done in the Inspector is kept.
+    public static LevelConfig[] MakeLevels() => new[]
+    {
+        // Jungle
+        Level("Level01_JungleJump", "Jungle Jump", "Catch fruit to refuel!", 100, 10, 50, l =>
+        {
+            Look(l, "2F9BE6", "C9F1FA", "8CC63F", "6BAE9C", "FFFFFF", "FFF4DC");
+            l.spacing = 9.5f; l.spacingGrowth = 1.04f; l.coinChance = 0.7f; l.powerChance = 0.06f;
+            l.decor = Pieces("Palm1", "Palm2", "Palm1", "Bush", "PlantBig", "Fern");
+            l.animals = Pieces("Apatosaurus", "Parasaurolophus", "Triceratops");
+        }),
+        Level("Level02_FruitGrove", "Fruit Grove", "Bubbles and stars give you powers!", 115, 10, 60, l =>
+        {
+            Look(l, "3AA6D8", "FFE9B8", "9CCB45", "7BAF8A", "FFF8EC", "FFE6B0");
+            l.spacing = 9.5f; l.spacingGrowth = 1.04f; l.twinChance = 0.7f; l.coinChance = 0.7f; l.powerChance = 0.14f;
+            l.decor = Pieces("Palm2", "PlantBig", "Palm1", "Fern", "Bush", "Palm2");
+            l.animals = Pieces("Parasaurolophus", "Triceratops");
+        }),
+        // Pine forest
+        Level("Level03_RainyRidge", "Rainy Ridge", "Dodge the angry rain clouds!", 130, 10, 80, l =>
+        {
+            Look(l, "4A7FA8", "C4DDE2", "5FA552", "5C8088", "DCE6EC", "E4EEF4");
+            l.spacing = 10f; l.coinChance = 0.65f;
+            l.hazards = new[] { Rule("RainCloud", 25, 0.45f) };
+            l.decor = Pieces("Pine", "Pine", "Pine", "Rock", "Bush", "Mushroom", "Fern");
+            l.animals = Pieces("Stegosaurus", "Parasaurolophus");
+        }),
+        Level("Level04_MistyPines", "Misty Pines", "Storm clouds hide in the mist!", 145, 11, 100, l =>
+        {
+            Look(l, "6C8A94", "D4DEDA", "4E8A5A", "6E8C8C", "E6ECEA", "E8EEEC");
+            l.spacing = 10f; l.spacingGrowth = 1.05f; l.coinChance = 0.65f;
+            l.hazards = new[] { Rule("RainCloud", 20, 0.5f), Rule("Pterodactyl", 100, 0.15f) };
+            l.decor = Pieces("Pine", "Pine", "Mushroom", "Fern", "Pine", "Rock");
+            l.animals = Pieces("Stegosaurus", "Apatosaurus");
+        }),
+        // Desert canyon
+        Level("Level05_PteroCanyon", "Ptero Canyon", "Pterodactyls fly up and down!", 160, 12, 120, l =>
+        {
+            Look(l, "3E9AD2", "FFE2AE", "EBAE5C", "CC7A50", "FFF4E0", "FFE8BE");
+            l.spacing = 10f; l.spacingGrowth = 1.045f; l.coinChance = 0.65f;
+            l.hazards = new[] { Rule("Pterodactyl", 25, 0.35f), Rule("RainCloud", 100, 0.1f) };
+            l.decor = Pieces("Cactus", "Cactus", "Mesa", "Rock", "Cactus", "Bone", "Rock");
+            l.animals = Pieces("Triceratops", "Velociraptor");
+        }),
+        Level("Level06_SunsetMesa", "Sunset Mesa", "First meteors fall up high!", 175, 13, 130, l =>
+        {
+            Look(l, "F08A5D", "FFD39A", "D98E4E", "B05A48", "FFE2C8", "FFC890");
+            l.spacing = 10.5f; l.spacingGrowth = 1.05f; l.coinChance = 0.7f; l.ringChance = 0.1f;
+            l.hazards = new[] { Rule("Pterodactyl", 20, 0.4f), Rule("Meteor", 110, 0.15f) };
+            l.decor = Pieces("Mesa", "Cactus", "Rock", "Cactus", "Bone", "Mesa");
+            l.animals = Pieces("Velociraptor", "Triceratops");
+        }),
+        // Beach
+        Level("Level07_CrystalCoast", "Crystal Coast", "Fly through rings for a boost!", 190, 12, 140, l =>
+        {
+            Look(l, "1C9AD0", "C4F8F0", "F4DC94", "58B0AC", "FFFFFF", "FFF6DC");
+            l.spacing = 12.5f; l.spacingGrowth = 1.08f; l.coinChance = 0.85f; l.ringChance = 0.28f;
+            l.hazards = new[] { Rule("RainCloud", 40, 0.35f), Rule("Pterodactyl", 110, 0.2f) };
+            l.decor = Pieces("Palm2", "Palm1", "Palm2", "Bush", "Rock");
+            l.animals = Pieces("Apatosaurus", "Velociraptor");
+            l.seaStart = 16f;
+        }),
+        Level("Level08_MoonlitLagoon", "Moonlit Lagoon", "Follow the rings through the night!", 215, 14, 200, l =>
+        {
+            Look(l, "1B2A5C", "4A6FA8", "C9B98A", "2E4E6E", "AFC0DC", "A8C0FF");
+            l.spacing = 12.5f; l.spacingGrowth = 1.07f; l.coinChance = 0.85f; l.ringChance = 0.3f; l.powerChance = 0.1f;
+            l.hazards = new[] { Rule("RainCloud", 30, 0.3f), Rule("Pterodactyl", 70, 0.3f), Rule("Meteor", 150, 0.15f) };
+            l.decor = Pieces("Palm2", "Palm1", "Bush", "Rock", "Palm1");
+            l.animals = Pieces("Apatosaurus", "Parasaurolophus");
+            l.seaStart = 16f;
+        }),
+        // Volcano
+        Level("Level09_MeteorMountain", "Meteor Mountain", "Watch out for falling meteors!", 240, 15, 300, l =>
+        {
+            Look(l, "54286C", "FF9A62", "8A5A66", "5E3858", "F0AC98", "FFC49C");
+            l.spacing = 12.5f; l.spacingGrowth = 1.06f; l.coinChance = 0.7f; l.ringChance = 0.18f; l.powerChance = 0.1f;
+            l.hazards = new[] { Rule("Meteor", 25, 0.5f), Rule("Pterodactyl", 90, 0.3f), Rule("RainCloud", 140, 0.2f) };
+            l.decor = Pieces("Rock", "Pine", "Rock", "Bone", "Mushroom");
+            l.animals = Pieces("Triceratops", "Stegosaurus");
+            l.volcano = l.climaxMusic = true;
+        }),
+        Level("Level10_VolcanoSummit", "Volcano Summit", "The final climb! Reach the summit!", 270, 18, 400, l =>
+        {
+            Look(l, "2A1030", "FF6A3A", "5A3A44", "3E2438", "D88A7A", "FFB080");
+            l.spacing = 12f; l.spacingGrowth = 1.055f; l.coinChance = 0.7f; l.ringChance = 0.15f; l.powerChance = 0.12f;
+            l.hazards = new[] { Rule("Meteor", 20, 0.55f), Rule("Pterodactyl", 70, 0.35f), Rule("RainCloud", 130, 0.25f) };
+            l.decor = Pieces("Rock", "Bone", "Rock", "Mushroom", "Rock");
+            l.animals = Pieces("Velociraptor", "Stegosaurus");
+            l.volcano = l.climaxMusic = true;
+        })
+    };
+
+    // Fills the prefab list from the Prefabs folder, for tools that run without rebuilding the art.
+    public static void LoadSavedPrefabs()
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { Root + "/Prefabs" }))
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+            if (!Prefabs.ContainsKey(prefab.name)) Prefabs[prefab.name] = prefab;
+        }
     }
 
     static GameObject[] Pieces(params string[] names) => names.Select(n => Prefabs[n]).ToArray();

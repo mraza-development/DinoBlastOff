@@ -560,18 +560,45 @@ public static class GameBuilder
         return slider;
     }
 
+    // Ten points spaced evenly along the dotted path in Map.png, measured in pixels from its top left
+    // corner. Two stops in each part of the island: jungle, pine forest, desert, beach, volcano.
+    static readonly Vector2[] MapStops =
+    {
+        new Vector2(250f, 534f), new Vector2(394f, 463f), new Vector2(475f, 323f), new Vector2(624f, 302f), new Vector2(734f, 416f),
+        new Vector2(862f, 494f), new Vector2(993f, 408f), new Vector2(1091f, 286f), new Vector2(1243f, 337f), new Vector2(1380f, 423f)
+    };
+    const float NodeScale = 0.8f;          // ten stops sit closer together than five did
+
     // The island picture with a stop for every level, and a card about the chosen one.
     static void MakeMap(RectTransform screen, UIManager ui, GameCatalog catalog)
     {
         var map = Img("Map", screen, "Map", Color.white, true);
         Place(map.rectTransform, Mid, new Vector2(0f, 12f), new Vector2(1640f, 760f));
-        // Same points as the path in the picture, measured from its top left corner.
-        var stops = new[] { new Vector2(250f, 535f), new Vector2(500f, 300f), new Vector2(800f, 490f), new Vector2(1075f, 290f), new Vector2(1390f, 430f) };
+        MakeLevelNodes(map.transform, ui, catalog);
+        var dino = Img("Dino", map.transform, "", Color.white);
+        dino.sprite = catalog.dinos[0].portrait;
+        Place(dino.rectTransform, TopLeft, Vector2.zero, Vector2.one * 116f);
+        ui.mapDino = dino.rectTransform;
+
+        var card = Img("Info", screen, "Card", Color.white, true);
+        Place(card.rectTransform, Bottom, new Vector2(0f, 98f), new Vector2(1240f, 170f));
+        ui.mapTitle = Text("Title", card.transform, new Vector2(0f, 0.5f), new Vector2(430f, 44f), new Vector2(780f, 64f), 54, "", Palette.Choco, false);
+        ui.mapGoal = Text("Goal", card.transform, new Vector2(0f, 0.5f), new Vector2(430f, -8f), new Vector2(780f, 46f), 34, "", Palette.Orange, false);
+        ui.mapHint = Text("Hint", card.transform, new Vector2(0f, 0.5f), new Vector2(430f, -50f), new Vector2(780f, 46f), 32, "", new Color32(130, 86, 64, 255), false);
+        foreach (var t in new[] { ui.mapTitle, ui.mapGoal, ui.mapHint }) t.alignment = TextAlignmentOptions.Left;
+        ui.startButton = TextButton("Start", card.transform, new Vector2(1f, 0.5f), new Vector2(-200f, 0f), new Vector2(340f, 130f), "Green", "START", 70);
+    }
+
+    // One round button per level, with its number, a padlock and a row of three stars.
+    static void MakeLevelNodes(Transform map, UIManager ui, GameCatalog catalog)
+    {
+        if (catalog.levels.Length > MapStops.Length) throw new System.Exception($"The map has {MapStops.Length} stops but there are {catalog.levels.Length} levels.");
         ui.levelButtons = new LevelButton[catalog.levels.Length];
-        for (int i = 0; i < stops.Length; i++)
+        for (int i = 0; i < catalog.levels.Length; i++)
         {
-            var node = Img("Level" + (i + 1), map.transform, "NodeOpen", Color.white, true);
-            Place(node.rectTransform, TopLeft, new Vector2(stops[i].x, -stops[i].y), Vector2.one * 132f);
+            var node = Img("Level" + (i + 1), map, "NodeOpen", Color.white, true);
+            Place(node.rectTransform, TopLeft, new Vector2(MapStops[i].x, -MapStops[i].y), Vector2.one * 132f);
+            node.rectTransform.localScale = Vector3.one * NodeScale;
             var lb = ui.levelButtons[i] = node.gameObject.AddComponent<LevelButton>();
             lb.button = node.gameObject.AddComponent<Button>();
             node.gameObject.AddComponent<UIButton>();
@@ -591,18 +618,35 @@ public static class GameBuilder
                 Place(lb.stars[s].rectTransform, Mid, new Vector2((s - 1) * 44f, s == 1 ? -5f : 0f), Vector2.one * 50f);
             }
         }
-        var dino = Img("Dino", map.transform, "", Color.white);
-        dino.sprite = catalog.dinos[0].portrait;
-        Place(dino.rectTransform, TopLeft, Vector2.zero, Vector2.one * 116f);
-        ui.mapDino = dino.rectTransform;
+    }
 
-        var card = Img("Info", screen, "Card", Color.white, true);
-        Place(card.rectTransform, Bottom, new Vector2(0f, 98f), new Vector2(1240f, 170f));
-        ui.mapTitle = Text("Title", card.transform, new Vector2(0f, 0.5f), new Vector2(430f, 44f), new Vector2(780f, 64f), 54, "", Palette.Choco, false);
-        ui.mapGoal = Text("Goal", card.transform, new Vector2(0f, 0.5f), new Vector2(430f, -8f), new Vector2(780f, 46f), 34, "", Palette.Orange, false);
-        ui.mapHint = Text("Hint", card.transform, new Vector2(0f, 0.5f), new Vector2(430f, -50f), new Vector2(780f, 46f), 32, "", new Color32(130, 86, 64, 255), false);
-        foreach (var t in new[] { ui.mapTitle, ui.mapGoal, ui.mapHint }) t.alignment = TextAlignmentOptions.Left;
-        ui.startButton = TextButton("Start", card.transform, new Vector2(1f, 0.5f), new Vector2(-200f, 0f), new Vector2(340f, 130f), "Green", "START", 70);
+    // Menu: Dino Blast-Off > Update Levels And Map
+    // Creates any missing level assets, puts all levels in the catalog and remakes the map stops in the
+    // open scene, without rebuilding the rest of the scene (so changes made by hand are kept).
+    [MenuItem("Dino Blast-Off/Update Levels And Map")]
+    public static void UpdateLevelsAndMap()
+    {
+        AssetBuilder.LoadSavedPrefabs();
+        var catalog = AssetDatabase.LoadAssetAtPath<GameCatalog>(Root + "/Data/GameCatalog.asset");
+        catalog.levels = AssetBuilder.MakeLevels();
+        EditorUtility.SetDirty(catalog);
+        AssetDatabase.SaveAssets();
+
+        string scenePath = Root + "/Scenes/DinoBlastOff.unity";
+        if (EditorSceneManager.GetActiveScene().path != scenePath)
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(scenePath);
+        }
+        var ui = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+        var map = ui.levelButtons[0].transform.parent;
+        foreach (var old in ui.levelButtons) Object.DestroyImmediate(old.gameObject);
+        MakeLevelNodes(map, ui, catalog);
+        ui.mapDino.SetAsLastSibling();     // the dino portrait stays on top of the stops
+        EditorUtility.SetDirty(ui);
+        EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
+        EditorSceneManager.SaveScene(ui.gameObject.scene);
+        Debug.Log($"Levels and map updated: {catalog.levels.Length} levels.");
     }
 
     static void MakeMissions(Transform root, UIManager ui, System.Collections.Generic.List<TMP_Text> coins, System.Collections.Generic.List<Button> backs)

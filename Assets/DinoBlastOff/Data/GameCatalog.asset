@@ -15,10 +15,15 @@ MonoBehaviour:
   rexy: {fileID: 11400000, guid: f709e736255cf8049926c877388fc2a7, type: 2}
   levels:
   - {fileID: 11400000, guid: 87cd531706a655c4da14a448a303026f, type: 2}
+  - {fileID: 11400000, guid: c88c0ebae18ccd141aaadf265dcb81a1, type: 2}
   - {fileID: 11400000, guid: da63eb2c8e362244cbbb3caf1be53447, type: 2}
+  - {fileID: 11400000, guid: cb4e6c674e98f35428b57ccd6dc15cc2, type: 2}
   - {fileID: 11400000, guid: e0c6f1b0bd9796e409e52772bb8bc3a5, type: 2}
+  - {fileID: 11400000, guid: 0b0825955db399a40a40c560bbbe2b4f, type: 2}
   - {fileID: 11400000, guid: 1ce546cfed43b4a4aaf96e8955ede23d, type: 2}
+  - {fileID: 11400000, guid: 198b3dd068f1e7c4e932b55a1d21d6fb, type: 2}
   - {fileID: 11400000, guid: 39f16426202fafa4dbd1139fd310ad5b, type: 2}
+  - {fileID: 11400000, guid: 4aabccf464105e744bd693f79cdc3c73, type: 2}
   upgrades:
   - {fileID: 11400000, guid: 09b6b0af5ec2b4242bf5c613cc41864d, type: 2}
   - {fileID: 11400000, guid: abb3520bb4c4fee418e1ea33443dae16, type: 2}

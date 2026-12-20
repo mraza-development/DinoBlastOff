@@ -230,6 +230,18 @@ public class RexyController : MonoBehaviour
         Juice.Instance.Hit(transform.position, kind);
     }
 
+    // Whirlwind: called once on the way in, then every physics step inside it. Turbo flies straight through.
+    // A shield does not help, because wind is not a hit.
+    public void EnterWind()
+    {
+        if (!IsTurbo) Juice.Instance.Wind(transform.position);
+    }
+
+    public void PushedByWind(float pull)
+    {
+        if (!IsTurbo) rb.AddForce(Vector3.down * pull, ForceMode.Acceleration);
+    }
+
     void AddFuel(float seconds) => Fuel = Mathf.Min(FuelMax, Fuel + seconds);
 
     void Boost(float speed) => SetRiseSpeed(Mathf.Max(rb.linearVelocity.y, speed));

@@ -356,6 +356,60 @@ public static class AssetBuilder
         hz.speed = new Vector2(-5f, -7f); hz.spinSpeed = 160f; hz.spawnHeightOffset = 13f;
         MakeParticles("Trail", meteor.transform, 0.7f, 0.5f, 2.2f, new Color(1f, 0.5f, 0.12f), 60f);
         SavePrefab(meteor, "Meteor");
+
+        MakeWhirlwind();
+    }
+
+    // Whirlwind: a tall spinning funnel with wind bands and leaves flying round it.
+    // It does not hit; it pulls Rexy down while he is inside (see Hazard.windPull).
+    public static void MakeWhirlwind()
+    {
+        const float Line = 0.05f, Height = 8.4f;
+        var spin = new GameObject("Twirl");
+        var upright = new Vector3(0f, 0f, 90f);  // lathe and torus shapes point along X; turn them to stand up
+
+        // Narrow at the ground, wide at the top. Profile points are (height, radius).
+        var funnel = MeshTools.Lathe("WhirlwindFunnel", P(0f, 0f), P(0.15f, 0.35f), P(1.5f, 0.55f), P(3.5f, 0.95f),
+                                     P(5.5f, 1.5f), P(7.4f, 2.2f), P(Height, 2.5f), P(Height + 0.05f, 0f));
+        MeshTools.Object3D("Funnel", spin.transform, funnel, Toon("Whirlwind", Hex("8FA6BC"), Line, 0.2f), new Vector3(0f, -Height / 2f, 0f), upright, Vector3.one);
+
+        // Lighter bands, a little off-centre so the spin is easy to see.
+        var band = Toon("WhirlwindBand", Hex("D8E4EE"), 0f, 0.3f);
+        float[] heights = { -2.6f, -0.6f, 1.4f, 3.2f };
+        float[] radii = { 0.75f, 1.15f, 1.65f, 2.15f };
+        for (int i = 0; i < heights.Length; i++)
+        {
+            float side = i % 2 == 0 ? 0.18f : -0.18f;
+            MeshTools.Object3D("Band" + i, spin.transform, MeshTools.Torus("WhirlwindBand" + i, radii[i], 0.09f), band,
+                               new Vector3(side, heights[i], -side), upright, Vector3.one);
+        }
+
+        // Leaves caught in the wind.
+        var leaf = Toon("WhirlwindLeaf", Hex("7CC04A"), 0.03f);
+        for (int i = 0; i < 5; i++)
+        {
+            float a = i * 72f * Mathf.Deg2Rad, h = -2.8f + i * 1.4f, r = 1.0f + i * 0.3f;
+            Part(PrimitiveType.Sphere, spin, leaf, new Vector3(Mathf.Cos(a) * r, h, Mathf.Sin(a) * r), new Vector3(0.45f, 0.12f, 0.28f), i * 40f);
+        }
+        foreach (var rend in spin.GetComponentsInChildren<Renderer>()) rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        var root = MakeHazard("Whirlwind", Hazard.Kind.Whirlwind, 1f, spin);
+        Object.DestroyImmediate(root.GetComponent<SphereCollider>());
+        var col = root.AddComponent<CapsuleCollider>();     // tall and thin, like the funnel
+        col.isTrigger = true;
+        col.direction = 1;                                  // Y axis
+        col.height = Height - 0.6f;
+        col.radius = 1.3f;
+
+        var hz = root.GetComponent<Hazard>();
+        hz.speed = new Vector2(-2f, 0f);                    // drifts slowly towards Rexy
+        hz.windPull = 34f;                                  // with gravity (12) this beats full thrust (26): Rexy sinks even while blasting
+        hz.twirl = spin.transform;
+        hz.twirlSpeed = 260f;
+
+        var dust = MakeParticles("Dust", root.transform, 0.9f, 1.5f, 0.9f, new Color(0.85f, 0.9f, 0.95f, 0.6f), 22f);
+        dust.transform.localPosition = new Vector3(0f, -Height / 2f + 0.3f, 0f);
+        SavePrefab(root, "Whirlwind");
     }
 
     static GameObject InBubble(GameObject inside, Color colour)
@@ -567,11 +621,11 @@ public static class AssetBuilder
             l.decor = Pieces("Cactus", "Cactus", "Mesa", "Rock", "Cactus", "Bone", "Rock");
             l.animals = Pieces("Triceratops", "Velociraptor");
         }),
-        Level("Level06_SunsetMesa", "Sunset Mesa", "First meteors fall up high!", 175, 13, 130, l =>
+        Level("Level06_SunsetMesa", "Sunset Mesa", "Whirlwinds drag you down. Fly around!", 175, 13, 130, l =>
         {
             Look(l, "F08A5D", "FFD39A", "D98E4E", "B05A48", "FFE2C8", "FFC890");
             l.spacing = 10.5f; l.spacingGrowth = 1.05f; l.coinChance = 0.7f; l.ringChance = 0.1f;
-            l.hazards = new[] { Rule("Pterodactyl", 20, 0.4f), Rule("Meteor", 110, 0.15f) };
+            l.hazards = new[] { Rule("Whirlwind", 20, 0.3f), Rule("Pterodactyl", 20, 0.35f), Rule("Meteor", 110, 0.15f) };
             l.decor = Pieces("Mesa", "Cactus", "Rock", "Cactus", "Bone", "Mesa");
             l.animals = Pieces("Velociraptor", "Triceratops");
         }),
@@ -589,7 +643,7 @@ public static class AssetBuilder
         {
             Look(l, "1B2A5C", "4A6FA8", "C9B98A", "2E4E6E", "AFC0DC", "A8C0FF");
             l.spacing = 12.5f; l.spacingGrowth = 1.07f; l.coinChance = 0.85f; l.ringChance = 0.3f; l.powerChance = 0.1f;
-            l.hazards = new[] { Rule("RainCloud", 30, 0.3f), Rule("Pterodactyl", 70, 0.3f), Rule("Meteor", 150, 0.15f) };
+            l.hazards = new[] { Rule("RainCloud", 30, 0.3f), Rule("Whirlwind", 50, 0.2f), Rule("Pterodactyl", 70, 0.3f), Rule("Meteor", 150, 0.15f) };
             l.decor = Pieces("Palm2", "Palm1", "Bush", "Rock", "Palm1");
             l.animals = Pieces("Apatosaurus", "Parasaurolophus");
             l.seaStart = 16f;
@@ -608,7 +662,7 @@ public static class AssetBuilder
         {
             Look(l, "2A1030", "FF6A3A", "5A3A44", "3E2438", "D88A7A", "FFB080");
             l.spacing = 12f; l.spacingGrowth = 1.055f; l.coinChance = 0.7f; l.ringChance = 0.15f; l.powerChance = 0.12f;
-            l.hazards = new[] { Rule("Meteor", 20, 0.55f), Rule("Pterodactyl", 70, 0.35f), Rule("RainCloud", 130, 0.25f) };
+            l.hazards = new[] { Rule("Meteor", 20, 0.55f), Rule("Pterodactyl", 70, 0.35f), Rule("Whirlwind", 90, 0.2f), Rule("RainCloud", 130, 0.25f) };
             l.decor = Pieces("Rock", "Bone", "Rock", "Mushroom", "Rock");
             l.animals = Pieces("Velociraptor", "Stegosaurus");
             l.volcano = l.climaxMusic = true;

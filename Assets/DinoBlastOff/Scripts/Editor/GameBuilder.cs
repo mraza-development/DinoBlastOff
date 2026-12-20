@@ -621,12 +621,13 @@ public static class GameBuilder
     }
 
     // Menu: Dino Blast-Off > Update Levels And Map
-    // Creates any missing level assets, puts all levels in the catalog and remakes the map stops in the
+    // Makes the Whirlwind prefab if it is missing, creates any missing level assets, puts all levels in the catalog and remakes the map stops in the
     // open scene, without rebuilding the rest of the scene (so changes made by hand are kept).
     [MenuItem("Dino Blast-Off/Update Levels And Map")]
     public static void UpdateLevelsAndMap()
     {
         AssetBuilder.LoadSavedPrefabs();
+        if (!AssetBuilder.Prefabs.ContainsKey("Whirlwind")) AssetBuilder.MakeWhirlwind();
         var catalog = AssetDatabase.LoadAssetAtPath<GameCatalog>(Root + "/Data/GameCatalog.asset");
         catalog.levels = AssetBuilder.MakeLevels();
         EditorUtility.SetDirty(catalog);

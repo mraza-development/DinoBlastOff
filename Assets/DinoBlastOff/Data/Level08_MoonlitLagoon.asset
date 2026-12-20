@@ -29,6 +29,9 @@ MonoBehaviour:
   - prefab: {fileID: 8474879414453062086, guid: 9b03c66a914d17b499ecd27242856d98, type: 3}
     startHeight: 30
     chance: 0.3
+  - prefab: {fileID: 290898815414228648, guid: 56f0428f2dcd867459623bdc4cffdef6, type: 3}
+    startHeight: 50
+    chance: 0.2
   - prefab: {fileID: 3787257133120729567, guid: 405db31dc533ad14cb5a96a778411c87, type: 3}
     startHeight: 70
     chance: 0.3

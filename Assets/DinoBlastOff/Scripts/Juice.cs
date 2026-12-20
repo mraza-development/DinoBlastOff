@@ -110,6 +110,13 @@ public class Juice : MonoBehaviour
         StartCoroutine(Freeze());
     }
 
+    public void Wind(Vector3 pos)
+    {
+        AudioManager.Instance.Play(Sfx.Updraft);
+        Pop("WHOOSH!", pos, Palette.Teal);
+        cam.Shake(jumpShake);
+    }
+
     public void RunEnd(Vector3 pos, bool won)
     {
         AudioManager.Instance.Play(won ? Sfx.Win : Sfx.Land);

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level06_SunsetMesa
   m_EditorClassIdentifier: Assembly-CSharp::LevelConfig
   levelName: Sunset Mesa
-  hint: First meteors fall up high!
+  hint: Whirlwinds drag you down. Fly around!
   goalHeight: 175
   coinsForStar: 13
   winBonus: 130
@@ -26,9 +26,12 @@ MonoBehaviour:
   ringChance: 0.1
   powerChance: 0.08
   hazards:
+  - prefab: {fileID: 290898815414228648, guid: 56f0428f2dcd867459623bdc4cffdef6, type: 3}
+    startHeight: 20
+    chance: 0.3
   - prefab: {fileID: 3787257133120729567, guid: 405db31dc533ad14cb5a96a778411c87, type: 3}
     startHeight: 20
-    chance: 0.4
+    chance: 0.35
   - prefab: {fileID: 7193183209559903610, guid: 7eedb5a7e52e28c43b5ead3f7289ad00, type: 3}
     startHeight: 110
     chance: 0.15

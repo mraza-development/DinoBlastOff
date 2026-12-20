@@ -11,7 +11,7 @@ public class Juice : MonoBehaviour
     public static Juice Instance { get; private set; }
 
     public RexyController rexy;
-    public CameraFollow cam;
+    public CameraDirector cam;
     public ParticleSystem burst, confetti, flame, smoke;
     public TextMeshPro popPrefab;
 

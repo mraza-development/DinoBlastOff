@@ -28,6 +28,30 @@ public static class TestingTools
     [MenuItem("Dino Blast-Off/Testing/Spawn Whirlwind Ahead", true)]
     static bool CanSpawnWhirlwind() => EditorApplication.isPlaying;
 
+    // Play mode only: fires a hit-sized shake, then logs how far the Main Camera moved away
+    // from the live Cinemachine camera. Zero would mean the Impulse is not reaching the camera.
+    [MenuItem("Dino Blast-Off/Testing/Test Camera Shake")]
+    static void TestShake()
+    {
+        var director = Object.FindAnyObjectByType<CameraDirector>();
+        var live = (director.brain.ActiveVirtualCamera as Component).transform;
+        var main = Camera.main.transform;
+        float end = (float)EditorApplication.timeSinceStartup + 0.6f, biggest = 0f;
+        director.Shake(Juice.Instance.hitShake);
+        EditorApplication.CallbackFunction watch = null;
+        watch = () =>
+        {
+            biggest = Mathf.Max(biggest, Vector3.Distance(main.position, live.position));
+            if (EditorApplication.timeSinceStartup < end) return;
+            EditorApplication.update -= watch;
+            Debug.Log($"Camera shake test: biggest offset {biggest:0.00} m from {live.name}");
+        };
+        EditorApplication.update += watch;
+    }
+
+    [MenuItem("Dino Blast-Off/Testing/Test Camera Shake", true)]
+    static bool CanTestShake() => EditorApplication.isPlaying;
+
     [MenuItem("Dino Blast-Off/Testing/Reset Save")]
     static void ResetSave()
     {

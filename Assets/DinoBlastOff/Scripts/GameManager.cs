@@ -28,7 +28,7 @@ public class GameManager : MonoBehaviour
     public RexyController rexy;
     public Spawner spawner;
     public World world;
-    public CameraFollow cam;
+    public CameraDirector cam;
     public UIManager ui;
 
     public LevelConfig Level => catalog.levels[levelIndex];

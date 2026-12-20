@@ -1,5 +1,7 @@
 using System.Linq;
 using TMPro;
+using Unity.Cinemachine;
+using Unity.Cinemachine.TargetTracking;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -26,9 +28,8 @@ public static class GameBuilder
         var catalog = AssetBuilder.BuildAll();
 
         var rexy = MakeRexy(catalog, out var visual, out var flame, out var smoke);
-        var cam = MakeCamera(rexy.transform);
-        cam.rexy = rexy;
-        var world = MakeWorld(cam.transform);
+        var cam = MakeCamera(rexy);
+        var world = MakeWorld(Camera.main.transform);
         var spawner = new GameObject("Spawner").AddComponent<Spawner>();
         spawner.rexy = rexy;
         spawner.fruitPrefabs = new[] { "Apple", "Banana", "Grapes" }.Select(n => AssetBuilder.Prefabs[n].GetComponent<Pickup>()).ToArray();
@@ -106,7 +107,9 @@ public static class GameBuilder
         return g;
     }
     // ---------- camera, light, world ----------
-    static CameraFollow MakeCamera(Transform target)
+    // The Main Camera gets a Cinemachine Brain. Three Cinemachine Cameras follow Rexy at
+    // different distances, and CameraDirector picks the live one.
+    static CameraDirector MakeCamera(RexyController rexy)
     {
         var cam = Camera.main;
         cam.fieldOfView = 45f;
@@ -114,9 +117,63 @@ public static class GameBuilder
         cam.clearFlags = CameraClearFlags.Skybox;
         cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         cam.transform.rotation = Quaternion.Euler(4f, 0f, 0f);
-        var follow = cam.gameObject.AddComponent<CameraFollow>();
-        follow.target = target;
-        return follow;
+
+        var director = new GameObject("Cameras").AddComponent<CameraDirector>();
+        director.rexy = rexy;
+        director.brain = cam.GetComponent<CinemachineBrain>();
+        if (director.brain == null) director.brain = ObjectFactory.AddComponent<CinemachineBrain>(cam.gameObject);
+        director.brain.UpdateMethod = CinemachineBrain.UpdateMethods.LateUpdate;   // Rexy's Rigidbody is interpolated
+        director.menuCam = FollowCamera("CM Menu", director.transform, rexy.transform, new Vector3(-2.2f, 1.6f, -7.5f), 0f);
+        director.roadCam = FollowCamera("CM Road", director.transform, rexy.transform, new Vector3(3.5f, 2f, -13.5f), 0.3f);
+        director.flyCam = FollowCamera("CM Fly", director.transform, rexy.transform, new Vector3(8f, 3f, -23f), 0.3f);
+
+        director.impulse = ObjectFactory.AddComponent<CinemachineImpulseSource>(director.gameObject);
+        var shake = director.impulse.ImpulseDefinition;
+        shake.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;     // felt the same everywhere
+        shake.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Explosion; // sharp kick, then settles
+        shake.ImpulseDuration = 0.4f;
+        director.impulse.DefaultVelocity = new Vector3(0.3f, 0.55f, 0f);           // mostly up and down; a hit (0.8) peaks near 0.8 m
+        return director;
+    }
+
+    // Follows the target at a fixed world offset. Only height is damped, so Rexy never slides
+    // off the side of the screen. The listener lets this camera feel impulses (shake).
+    static CinemachineCamera FollowCamera(string name, Transform parent, Transform target, Vector3 offset, float heightDamping)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.rotation = Quaternion.Euler(4f, 0f, 0f);
+        var vcam = ObjectFactory.AddComponent<CinemachineCamera>(go);
+        vcam.Follow = target;
+        vcam.Lens.FieldOfView = 45f;
+        vcam.Lens.NearClipPlane = 0.3f;
+        vcam.Lens.FarClipPlane = 400f;
+        var follow = ObjectFactory.AddComponent<CinemachineFollow>(go);
+        follow.FollowOffset = offset;
+        follow.TrackerSettings.BindingMode = BindingMode.WorldSpace;
+        follow.TrackerSettings.PositionDamping = new Vector3(0f, heightDamping, 0f);
+        ObjectFactory.AddComponent<CinemachineImpulseListener>(go);
+        return vcam;
+    }
+
+    // Swaps the old hand-written CameraFollow in the saved scene for the Cinemachine set-up.
+    [MenuItem("Dino Blast-Off/Setup Cinemachine Camera")]
+    public static void SetupCinemachine()
+    {
+        string path = Root + "/Scenes/DinoBlastOff.unity";
+        if (EditorSceneManager.GetActiveScene().path != path) EditorSceneManager.OpenScene(path);
+        var old = Object.FindAnyObjectByType<CameraDirector>();
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        var main = Camera.main.gameObject;
+        GameObjectUtility.RemoveMonoBehavioursWithMissingScript(main);   // the deleted CameraFollow
+
+        var rexy = Object.FindAnyObjectByType<RexyController>();
+        var director = MakeCamera(rexy);
+        Object.FindAnyObjectByType<GameManager>().cam = director;
+        Object.FindAnyObjectByType<Juice>().cam = director;
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+        Debug.Log("Cinemachine camera set up");
     }
 
     static World MakeWorld(Transform view)
@@ -266,7 +323,7 @@ public static class GameBuilder
     }
 
     // ---------- effects and audio ----------
-    static void MakeJuice(RexyController rexy, CameraFollow cam, ParticleSystem flame, ParticleSystem smoke)
+    static void MakeJuice(RexyController rexy, CameraDirector cam, ParticleSystem flame, ParticleSystem smoke)
     {
         var juice = new GameObject("Juice").AddComponent<Juice>();
         juice.rexy = rexy; juice.cam = cam; juice.flame = flame; juice.smoke = smoke;

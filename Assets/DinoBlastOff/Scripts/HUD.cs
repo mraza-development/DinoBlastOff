@@ -20,6 +20,7 @@ public class HUD : MonoBehaviour
     [Range(0f, 1f)] public float lowFuel = 0.25f;
 
     float flyingTime;
+    int shownHeight = -1, shownDistance = -1, shownCoins = -1;   // what the texts say now
 
     public Image markerImage;              // the chosen dinosaur
 
@@ -40,9 +41,12 @@ public class HUD : MonoBehaviour
         for (int i = 0; i < comboDots.Length; i++)
             comboDots[i].color = i < rexy.ComboCount ? spawner.fruitPrefabs[rexy.ComboColour].colour : emptyDot;
 
-        heightText.text = $"{rexy.Height:0} m";
-        distanceText.text = $"{rexy.Distance:0} m far";
-        coinText.text = rexy.Coins.ToString();
+        // Profiler fix: building these strings every frame made 63 bytes of garbage a frame.
+        // Now a new string is made only when the whole number on screen changes.
+        int height = Mathf.RoundToInt(rexy.Height), distance = Mathf.RoundToInt(rexy.Distance);
+        if (height != shownHeight) heightText.text = $"{shownHeight = height} m";
+        if (distance != shownDistance) distanceText.text = $"{shownDistance = distance} m far";
+        if (rexy.Coins != shownCoins) coinText.text = (shownCoins = rexy.Coins).ToString();
         float climb = Mathf.Clamp01(rexy.Height / game.Level.goalHeight);
         heightMarker.anchorMin = heightMarker.anchorMax = new Vector2(0.5f, climb);
 

@@ -9,17 +9,25 @@ public class FrameCounter : MonoBehaviour
 {
     const float WantedFps = 55f, LowestScale = 0.7f;
 
-    bool visible;
     int frames;
     float time, slowest;
-    string text = "";
+    FpsLabel label;
 
     [RuntimeInitializeOnLoadMethod]
     static void Create() => DontDestroyOnLoad(new GameObject("FrameCounter", typeof(FrameCounter)));
 
+    // Profiler fix: Unity runs the IMGUI system every frame for any enabled script that has OnGUI,
+    // even when it draws nothing (748 bytes of garbage and about 0.26 ms a frame). So the drawing
+    // lives in its own component, which is switched on only while the numbers are shown.
+    void Awake()
+    {
+        label = gameObject.AddComponent<FpsLabel>();
+        label.enabled = false;
+    }
+
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) visible = !visible;
+        if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) label.enabled = !label.enabled;
         frames++;
         time += Time.unscaledDeltaTime;
         slowest = Mathf.Max(slowest, Time.unscaledDeltaTime);
@@ -29,13 +37,8 @@ public class FrameCounter : MonoBehaviour
         // Not in the Editor, because there it would change the settings file. Frames slower than 0.2 s are loading.
         if (!Application.isEditor && fps < WantedFps && slowest < 0.2f)
             urp.renderScale = Mathf.Max(LowestScale, urp.renderScale - 0.1f);
-        text = $"{fps:0} fps   slowest {slowest * 1000f:0} ms   {Screen.width}x{Screen.height}   3D {urp.renderScale:P0}";
+        if (label.enabled) label.text = $"{fps:0} fps   slowest {slowest * 1000f:0} ms   {Screen.width}x{Screen.height}   3D {urp.renderScale:P0}";
         frames = 0;
         time = slowest = 0f;
-    }
-
-    void OnGUI()
-    {
-        if (visible) GUI.Box(new Rect(10f, 10f, 400f, 26f), text);
     }
 }

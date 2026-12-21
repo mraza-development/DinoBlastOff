@@ -36,7 +36,7 @@ Material:
     - _Outline: 0
     - _Rim: 0.1
     m_Colors:
-    - _BaseColor: {r: 0.48529413, g: 0.29681373, b: 0.36200982, a: 1}
+    - _BaseColor: {r: 0.36176473, g: 0.19436274, b: 0.23088235, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OutlineColor: {r: 0.19999996, g: 0.09999997, b: 0.11999995, a: 1}
     - _Shade: {r: 0.56, g: 0.52, b: 0.78, a: 1}

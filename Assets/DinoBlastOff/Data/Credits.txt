@@ -1,7 +1,7 @@
 <size=64><color=#E2584A>DINO BLAST-OFF!</color></size>
 
 <size=50><color=#F0881E>GAME BY</color></size>
-YOUR NAME
+Mohsin Raza
 CG223 Game Development, Air University
 
 <size=50><color=#F0881E>3D MODELS</color></size>

@@ -52,3 +52,7 @@
 Thumbs.db
 Desktop.ini
 ~$*
+
+# Trailer videos and working files (only the shot list is kept)
+/Trailer/*
+!/Trailer/plan.json

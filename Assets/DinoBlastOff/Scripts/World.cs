@@ -25,6 +25,8 @@ public class World : MonoBehaviour
     public GameObject cloudPrefab, grassPrefab;
     public GameObject[] skyPrefabs;        // floating islands and balloons
     public TMPro.TextMeshPro goalText;
+    public Transform bestLine;             // hangs at the player's best height on this level
+    public TMPro.TextMeshPro bestText;
 
     [Header("Scenery")]
     public int decorCount = 60;
@@ -35,6 +37,7 @@ public class World : MonoBehaviour
     public int skyCount = 7;
     public Vector2 cloudArea = new Vector2(150f, 90f);
     public float menuWalkSpeed = 2.4f;     // the world rolls past the walking dino in the menu
+    public float lowestBest = 20f;         // no record line below this, or close under the goal
     public float spaceHeight = 260f;       // the sky is darkest here
     public Color spaceColour = new Color(0.07f, 0.06f, 0.2f);
 
@@ -43,6 +46,17 @@ public class World : MonoBehaviour
     readonly List<Transform> animals = new List<Transform>();
     LevelConfig level;
     float scroll;
+
+    // Shows the record line only when there is still a record to beat on the way to the goal.
+    // Returns that record, or 0.
+    public float ShowBest(float best)
+    {
+        bool show = best >= lowestBest && best < level.goalHeight - 6f;
+        bestLine.gameObject.SetActive(show);
+        bestLine.position = new Vector3(0f, best + 2f, 2f);
+        bestText.text = $"YOUR BEST  {best:0} m";
+        return show ? best : 0f;
+    }
 
     public void Build(LevelConfig l)
     {
@@ -130,6 +144,7 @@ public class World : MonoBehaviour
 
         ground.position = new Vector3(v.x, ground.position.y, ground.position.z);
         goal.position = new Vector3(v.x, goal.position.y, goal.position.z);
+        bestLine.position = new Vector3(v.x, bestLine.position.y, bestLine.position.z);
         volcano.position = new Vector3(v.x * 0.97f + 48f, volcano.position.y, volcano.position.z);
         for (int i = 0; i < layers.Length; i++)
         {

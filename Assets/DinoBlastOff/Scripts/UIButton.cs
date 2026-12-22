@@ -26,5 +26,5 @@ public class UIButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     public void OnPointerUp(PointerEventData e) => wanted = 1f;
 
     void Update() =>
-        transform.localScale = Vector3.one * Mathf.Lerp(transform.localScale.x, wanted, speed * Time.unscaledDeltaTime);
+        transform.localScale = Vector3.one * Mathf.Lerp(transform.localScale.x, wanted, speed * UiTime.Delta);
 }

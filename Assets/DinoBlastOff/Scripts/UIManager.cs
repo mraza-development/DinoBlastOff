@@ -16,13 +16,13 @@ public class UIManager : MonoBehaviour
 
     [Header("Screens")]
     public GameObject menu;
-    public GameObject levels, shop, dinos, missions, settings, credits, hud, pause, result, ad, confirmReset, confirmExit;
+    public GameObject levels, shop, dinos, missions, daily, settings, credits, hud, pause, result, ad, confirmReset, confirmExit;
     public CanvasGroup fader;
     public TMP_Text[] coinTexts;           // every coin counter on every screen
 
     [Header("Buttons")]
     public Button playButton;
-    public Button menuShopButton, menuDinosButton, menuMissionsButton, menuSettingsButton, menuExitButton, exitYesButton, exitNoButton, pauseExitButton;
+    public Button menuDailyButton, menuShopButton, menuDinosButton, menuMissionsButton, menuSettingsButton, menuExitButton, exitYesButton, exitNoButton, pauseExitButton;
     public Button  pauseButton, resumeButton, pauseRetryButton, pauseSettingsButton, pauseHomeButton;
     public Button retryButton, nextButton, resultShopButton, resultHomeButton, adButton, adCloseButton;
     public Button resetButton, resetYesButton, resetNoButton, creditsButton;
@@ -33,7 +33,8 @@ public class UIManager : MonoBehaviour
     public LevelButton[] levelButtons;
     public ShopCard[] upgradeCards, dinoCards;
     public MissionRow[] missionRows;
-    public GameObject missionBadge;        // "!" on the menu button when a reward is waiting
+    public GameObject missionBadge, dailyBadge;   // "!" on the menu button when a reward is waiting
+    public DailyScreen dailyScreen;
 
     [Header("Map")]
     public Button startButton;
@@ -68,6 +69,7 @@ public class UIManager : MonoBehaviour
         startButton.onClick.AddListener(() => game.PlayLevel(chosenLevel));
         menuDinosButton.onClick.AddListener(() => Open(dinos));
         menuMissionsButton.onClick.AddListener(() => Open(missions));
+        menuDailyButton.onClick.AddListener(() => Open(daily));
         menuExitButton.onClick.AddListener(() => confirmExit.SetActive(true));
         pauseExitButton.onClick.AddListener(() => confirmExit.SetActive(true));
         exitNoButton.onClick.AddListener(() => confirmExit.SetActive(false));
@@ -84,7 +86,7 @@ public class UIManager : MonoBehaviour
         nextButton.onClick.AddListener(game.NextLevel);
         resultShopButton.onClick.AddListener(() => Open(shop));
         resultHomeButton.onClick.AddListener(game.GoToMenu);
-        adButton.onClick.AddListener(() => adRoutine = StartCoroutine(FakeAd()));
+        adButton.onClick.AddListener(() => WatchAd(DoubleCoins));
         adCloseButton.onClick.AddListener(CloseAd);
         resetButton.onClick.AddListener(() => confirmReset.SetActive(true));
         resetNoButton.onClick.AddListener(() => confirmReset.SetActive(false));
@@ -113,7 +115,7 @@ public class UIManager : MonoBehaviour
         musicSlider.onValueChanged.AddListener(v => { SaveSystem.Data.music = v; AudioManager.Instance.ApplyVolumes(); });
         sfxSlider.onValueChanged.AddListener(v => { SaveSystem.Data.sfx = v; AudioManager.Instance.ApplyVolumes(); });
 
-        foreach (var screen in new[] { menu, levels, shop, dinos, missions, settings, credits, hud, pause, result, ad, confirmReset, confirmExit }) screen.SetActive(false);
+        foreach (var screen in new[] { menu, levels, shop, dinos, missions, daily, settings, credits, hud, pause, result, ad, confirmReset, confirmExit }) screen.SetActive(false);
         StartCoroutine(Fade(1f, 0f, null));
     }
 
@@ -136,13 +138,14 @@ public class UIManager : MonoBehaviour
 
     public void Back()
     {
+        if (dailyScreen.wheel.Spinning) return;       // wait for the wheel
         if (ad.activeSelf) CloseAd();
         else if (confirmExit.activeSelf) confirmExit.SetActive(false);
         else if (current == menu) confirmExit.SetActive(true);
         else if (current == hud) game.Pause();
         else if (current == pause) game.Resume();
         else if (current == credits) Show(creditsBackTo);
-        else if (current == levels || current == shop || current == dinos || current == missions || current == settings)
+        else if (current == levels || current == shop || current == dinos || current == missions || current == daily || current == settings)
         {
             confirmReset.SetActive(false);
             SaveSystem.Save();             // keeps the volume sliders
@@ -164,7 +167,7 @@ public class UIManager : MonoBehaviour
     IEnumerator Fade(float from, float to, Action then)
     {
         fader.blocksRaycasts = true;       // no double taps during a fade
-        for (float t = 0f; t < FadeTime; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < FadeTime; t += UiTime.Delta)
         {
             fader.alpha = Mathf.Lerp(from, to, t / FadeTime);
             yield return null;
@@ -176,7 +179,7 @@ public class UIManager : MonoBehaviour
 
     static IEnumerator PopIn(Transform screen)
     {
-        for (float t = 0f; t < 0.18f; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < 0.18f; t += UiTime.Delta)
         {
             screen.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, t / 0.18f);
             yield return null;
@@ -185,7 +188,7 @@ public class UIManager : MonoBehaviour
     }
 
     // ---------- shop and levels ----------
-    void Refresh()
+    public void Refresh()
     {
         var save = SaveSystem.Data;
         foreach (var t in coinTexts) t.text = save.coins.ToString("N0");
@@ -199,7 +202,8 @@ public class UIManager : MonoBehaviour
         var level = catalog.levels[chosenLevel];
         mapTitle.text = level.levelName;
         mapGoal.text = $"Goal {level.goalHeight:0} m     {level.coinsForStar} coins for a star";
-        mapHint.text = level.hint;
+        string boosters = Daily.BoosterText();
+        mapHint.text = boosters == "" ? level.hint : $"<color=#2A9BA6>{boosters}</color>";
         mapDino.GetComponent<Image>().sprite = catalog.Dino.portrait;
         mapDino.position = levelButtons[chosenLevel].transform.position;
         mapDino.anchoredPosition += new Vector2(0f, 112f);
@@ -212,6 +216,8 @@ public class UIManager : MonoBehaviour
             reward |= index >= 0 && Missions.Ready(catalog.missions[index]);
         }
         missionBadge.SetActive(reward);
+        dailyBadge.SetActive(Daily.SpinReady || Daily.GiftReady);
+        dailyScreen.Show();
     }
 
     void ChooseLevel(int i)
@@ -263,6 +269,7 @@ public class UIManager : MonoBehaviour
         lastResult = r;
         resultTitle.text = !r.won ? "SO CLOSE!" : r.lastLevel ? "YOU BEAT THE GAME!" : "YOU DID IT!";
         string extras = (r.newBest ? "<color=#E2584A>NEW BEST!</color>   " : "")
+            + (r.doubled ? "<color=#F0881E>2x COINS!</color>   " : "")
             + (r.weatherBonus > 0f ? $"<color=#46C8D2>Weather bonus +{r.weatherBonus * 100f:0}%</color>" : "");
         resultStats.text = $"Height {r.height:0} / {game.Level.goalHeight:0} m     Distance {r.distance:0} m" + (extras != "" ? "\n" + extras : "");
         starLabels[0].text = "Reach the goal";
@@ -287,7 +294,7 @@ public class UIManager : MonoBehaviour
             AudioManager.Instance.Play(Sfx.Star);
             StartCoroutine(PopIn(resultStars[i].transform));
         }
-        for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < 0.7f; t += UiTime.Delta)
         {
             resultCoins.text = $"+{Mathf.RoundToInt(r.total * t / 0.7f)}";
             yield return null;
@@ -297,15 +304,22 @@ public class UIManager : MonoBehaviour
 
     // ---------- fake rewarded ad ----------
     // The player chooses to watch, can always close it, and is paid only after it finishes.
-    IEnumerator FakeAd()
+    public void WatchAd(Action reward) => adRoutine = StartCoroutine(FakeAd(reward));
+
+    IEnumerator FakeAd(Action reward)
     {
         ad.SetActive(true);
-        for (float left = adSeconds; left > 0f; left -= Time.unscaledDeltaTime)
+        for (float left = adSeconds; left > 0f; left -= UiTime.Delta)
         {
             adTimer.text = $"Reward in {Mathf.CeilToInt(left)}";
             yield return null;
         }
         ad.SetActive(false);
+        reward();
+    }
+
+    void DoubleCoins()
+    {
         adButton.gameObject.SetActive(false);   // once per run
         SaveSystem.AddCoins(lastResult.total);
         lastResult.total *= 2;

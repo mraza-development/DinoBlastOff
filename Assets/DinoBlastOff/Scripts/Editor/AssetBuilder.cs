@@ -41,7 +41,7 @@ public static class AssetBuilder
     }
 
     // ---------- sprites and font ----------
-    static void ImportSprites()
+    public static void ImportSprites()
     {
         // Borders for sprites that stretch: left, bottom, right, top.
         var borders = new Dictionary<string, Vector4>
@@ -570,8 +570,22 @@ public static class AssetBuilder
         var rexyCfg = Asset<RexyConfig>("RexyConfig", c => { });
         var catalog = Asset<GameCatalog>("GameCatalog", c => { c.rexy = rexyCfg; c.levels = levels; c.upgrades = upgrades; c.dinos = dinos; c.missions = missions; });
         catalog.levels = levels;               // keep the level list in step with the code, even for an old catalog
-        EditorUtility.SetDirty(catalog);
+        SetDailyRewards(catalog);
         return catalog;
+    }
+
+    // The wheel's prizes, clockwise from the top, in the same order as the colours in Wheel.png.
+    // Weights add up to 100, so each one is also the chance in percent.
+    public static void SetDailyRewards(GameCatalog catalog)
+    {
+        SpinPrize P(PrizeKind kind, int amount, int weight) => new SpinPrize { kind = kind, amount = amount, weight = weight };
+        catalog.spinPrizes = new[]
+        {
+            P(PrizeKind.Coins, 50, 22), P(PrizeKind.Shield, 1, 13), P(PrizeKind.Coins, 100, 17), P(PrizeKind.DoubleCoins, 1, 10),
+            P(PrizeKind.Coins, 75, 17), P(PrizeKind.Turbo, 1, 13), P(PrizeKind.Coins, 150, 6), P(PrizeKind.Coins, 500, 2)
+        };
+        catalog.dailyGifts = new[] { 50, 75, 100, 125, 150, 200, 400 };
+        EditorUtility.SetDirty(catalog);
     }
 
     // ---------- levels ----------

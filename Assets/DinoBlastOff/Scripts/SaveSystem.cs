@@ -16,6 +16,11 @@ public class SaveData
     public int[] stats = new int[9];       // mission counters, same order as the Stat enum
     public bool[] claimed = new bool[12];  // missions already paid
     public int currentDino;
+    public float[] levelBest = new float[LevelCount];   // best height on each level
+
+    // Daily rewards (see Daily.cs). Days are counted from 2024.
+    public int lastSpinDay, lastAdSpinDay, lastGiftDay, giftStreak;
+    public int shieldBoosts, turboBoosts, doubleBoosts;  // how many runs each booster still lasts
     public float music = 0.7f, sfx = 0.9f;
 }
 
@@ -36,6 +41,7 @@ public static class SaveSystem
         Array.Resize(ref loaded.ownedDinos, 6);   // saves from older versions had fewer dinosaurs
         if (loaded.stars.Length == 5) MoveToTenLevels(loaded);
         Array.Resize(ref loaded.stars, SaveData.LevelCount);
+        Array.Resize(ref loaded.levelBest, SaveData.LevelCount);
         return loaded;
     }
 
@@ -70,10 +76,14 @@ public static class SaveSystem
         return true;
     }
 
-    // Keeps the volume settings, clears the rest.
+    // Keeps the volume settings, clears the rest. The daily dates stay too, or a reset would give a free spin.
     public static void ResetProgress()
     {
-        data = new SaveData { music = Data.music, sfx = Data.sfx };
+        data = new SaveData
+        {
+            music = Data.music, sfx = Data.sfx,
+            lastSpinDay = Data.lastSpinDay, lastAdSpinDay = Data.lastAdSpinDay, lastGiftDay = Data.lastGiftDay, giftStreak = Data.giftStreak
+        };
         Save();
     }
 }

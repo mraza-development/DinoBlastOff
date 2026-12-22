@@ -12,6 +12,8 @@ public class GameCatalog : ScriptableObject
 
     [Header("Economy")]
     public float coinsPerMetre = 0.3f;     // every run pays something, even a loss
+    public SpinPrize[] spinPrizes;         // the wheel, clockwise from the top
+    public int[] dailyGifts;               // coins for day 1, day 2...
 
     public int UpgradeLevel(UpgradeType type) => SaveSystem.Data.upgrades[IndexOf(type)];
 

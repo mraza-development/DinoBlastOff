@@ -8,7 +8,7 @@ public enum GameState { Menu, Playing, Paused, Won, Lost }
 // What the result screen needs to know about a finished run.
 public struct RunResult
 {
-    public bool won, coinStar, safeStar, newBest, lastLevel;
+    public bool won, coinStar, safeStar, newBest, lastLevel, doubled;
     public int stars, pickedCoins, heightCoins, winBonus, total;
     public float height, distance, weatherBonus;
 }
@@ -44,6 +44,7 @@ public class GameManager : MonoBehaviour
         State = GameState.Menu;
         levelIndex = levelToStart == StartInMenu ? SaveSystem.Data.unlockedLevel : levelToStart;
         world.Build(Level);
+        world.ShowBest(0f);
         rexy.RunEnded += OnRunEnded;
     }
 
@@ -59,6 +60,7 @@ public class GameManager : MonoBehaviour
         State = GameState.Playing;
         rexy.BeginRun(Level);
         spawner.BeginRun(Level);
+        Juice.Instance.SetRecord(world.ShowBest(SaveSystem.Data.levelBest[levelIndex]));
         cam.SnapToPlay();
         AudioManager.Instance.PlayMusic(Level.climaxMusic ? AudioManager.Instance.climaxMusic : AudioManager.Instance.gameMusic);
         ui.ShowHud();
@@ -140,6 +142,13 @@ public class GameManager : MonoBehaviour
         r.stars = (won ? 1 : 0) + (r.coinStar ? 1 : 0) + (r.safeStar ? 1 : 0);
         r.weatherBonus = OnlineWeather.CoinBonus;   // 0 when offline
         r.total = Mathf.RoundToInt((r.pickedCoins + r.heightCoins + r.winBonus) * catalog.Dino.coinMultiplier * (1f + r.weatherBonus));
+        if (save.doubleBoosts > 0)
+        {
+            save.doubleBoosts--;
+            r.doubled = true;
+            r.total *= 2;
+        }
+        save.levelBest[levelIndex] = Mathf.Max(save.levelBest[levelIndex], r.height);
         Missions.Best(Stat.Height, Mathf.FloorToInt(r.height));
         if (won) Missions.Add(Stat.Wins);
         if (r.safeStar) Missions.Add(Stat.CleanWins);

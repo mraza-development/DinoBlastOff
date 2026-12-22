@@ -64,7 +64,7 @@ public class RexyController : MonoBehaviour
         maxRise = cfg.maxRiseSpeed + catalog.Bonus(UpgradeType.RocketPower);
         thrust = cfg.thrust + catalog.Bonus(UpgradeType.RocketPower);
         MagnetRadius = cfg.magnetRadius + catalog.Bonus(UpgradeType.FruitMagnet);
-        HasShield = catalog.Dino.startsWithShield;
+        HasShield = catalog.Dino.startsWithShield || SaveSystem.Data.shieldBoosts > 0;
         Current = State.Walking;
         transform.position = rb.position = new Vector3(cfg.walkInFrom, startPos.y, 0f);
         glideSpeed = Mathf.Max(cfg.minGlideFallSpeed, cfg.glideFallSpeed - catalog.Bonus(UpgradeType.GlideWings));
@@ -127,6 +127,20 @@ public class RexyController : MonoBehaviour
         rb.AddForce(Vector3.up * (cfg.jumpForce * multiplier), ForceMode.Impulse);
         if (result == TimingBar.Result.Perfect) Missions.Add(Stat.Perfects);
         Juice.Instance.Jump(transform.position, result);
+        UseBoosters();
+    }
+
+    // Boosters won on the wheel are used up at take-off, so leaving during the run-up wastes nothing.
+    void UseBoosters()
+    {
+        var save = SaveSystem.Data;
+        if (save.shieldBoosts > 0 && !catalog.Dino.startsWithShield) save.shieldBoosts--;
+        if (save.turboBoosts > 0)
+        {
+            save.turboBoosts--;
+            turboUntil = Time.time + cfg.turboTime;
+        }
+        SaveSystem.Save();
     }
 
     void Fly()
@@ -191,6 +205,14 @@ public class RexyController : MonoBehaviour
         Coins++;
         Missions.Add(Stat.Coins);
         Juice.Instance.Coin(transform.position);
+    }
+
+    // Flying just past a hazard without touching it.
+    public void CloseCall()
+    {
+        Coins += cfg.closeCallCoins;
+        Missions.Add(Stat.Coins, cfg.closeCallCoins);
+        Juice.Instance.CloseCall(transform.position, cfg.closeCallCoins);
     }
 
     public void UseRing()

@@ -215,6 +215,7 @@ public static class GameBuilder
         world.goalText = WorldText("GoalText", world.goal, 14f);
         world.goalText.transform.localPosition = new Vector3(0f, 1.9f, 0f);
         world.goalText.color = Palette.Yellow;
+        MakeBestLine(world);
 
         // Post-processing: gentle glow and richer colour.
         string profilePath = Root + "/Art/Generated/GameLook.asset";
@@ -230,6 +231,18 @@ public static class GameBuilder
         volume.isGlobal = true;
         volume.sharedProfile = profile;
         return world;
+    }
+
+    // A dashed line across the sky at the player's best height on this level. World.ShowBest moves it.
+    static void MakeBestLine(World world)
+    {
+        world.bestLine = new GameObject("BestLine").transform;
+        world.bestLine.SetParent(world.transform, false);
+        var teal = AssetBuilder.Toon("BestLine", Palette.Teal, 0f, 0f, Palette.Teal * 0.4f);
+        for (int i = 0; i < 27; i++) Box("Dash", world.bestLine, teal, new Vector3(i * 3f - 39f, 0f, 0f), new Vector3(1.6f, 0.28f, 0.2f), false);
+        world.bestText = WorldText("BestText", world.bestLine, 9f);
+        world.bestText.transform.localPosition = new Vector3(12f, 1.2f, 0f);     // clear of the height counter
+        world.bestText.color = Palette.Teal;
     }
 
     // Three sliding layers: near hills, far hills and mountains. Plus one volcano for the last level.
@@ -402,6 +415,7 @@ public static class GameBuilder
         ui.bestText = Text("Best", menu, new Vector2(0.27f, 0f), new Vector2(0f, 60f), new Vector2(1000f, 60f), 38, "", Palette.Cream);
         coins.Add(CoinCounter(menu));
         MakeOnlineWeather(menu);
+        MakeDailyButton(menu, ui);
 
         // Adventure map
         var levels = Screen("Levels", root, true);
@@ -432,6 +446,7 @@ public static class GameBuilder
             ui.dinoCards[i] = Card(dinos, new Vector2((i % 3 - 1) * 530f, i < 3 ? 105f : -270f), new Vector2(512f, 360f), false);
 
         MakeMissions(root, ui, coins, backs);
+        MakeDaily(root, ui, catalog, coins, backs);
         // Pause
         var pause = Screen("Pause", root, true);
         ui.pause = pause.gameObject;
@@ -841,6 +856,144 @@ public static class GameBuilder
             row.readySprite = AssetBuilder.Icon("BtnGreen");
             row.notReadySprite = AssetBuilder.Icon("BtnGrey");
         }
+    }
+
+    // ---------- daily rewards ----------
+    // The fourth button under PLAY. It also moves the other three along to make room.
+    static void MakeDailyButton(Transform menu, UIManager ui)
+    {
+        ui.menuDailyButton = LabelButton("Daily", menu, new Vector2(0.27f, 0.5f), Vector2.zero, "Red", "Spin", "DAILY");
+        ui.dailyBadge = Badge(ui.menuDailyButton.transform);
+        var row = new[] { ui.menuShopButton, ui.menuDinosButton, ui.menuMissionsButton, ui.menuDailyButton };
+        for (int i = 0; i < row.Length; i++) ((RectTransform)row[i].transform).anchoredPosition = new Vector2((i - 1.5f) * 180f, -225f);
+    }
+
+    static GameObject Badge(Transform button)
+    {
+        var badge = Img("Badge", button, "Bang", Color.white);
+        Place(badge.rectTransform, TopRight, new Vector2(-4f, -4f), Vector2.one * 58f);
+        return badge.gameObject;
+    }
+
+    static void MakeDaily(Transform root, UIManager ui, GameCatalog catalog, System.Collections.Generic.List<TMP_Text> coins, System.Collections.Generic.List<Button> backs)
+    {
+        const float WheelX = -480f, GiftX = 335f, ButtonY = -340f;
+        var screen = Screen("Daily", root, true);
+        ui.daily = screen.gameObject;
+        var panel = Panel(screen, new Vector2(1700f, 830f));
+        Ribbon(panel, "DAILY REWARDS", 20f);
+        var counter = CoinCounter(screen);
+        coins.Add(counter);
+        backs.Add(BackButton(screen));
+
+        var d = ui.dailyScreen = screen.gameObject.AddComponent<DailyScreen>();
+        d.ui = ui; d.catalog = catalog;
+        d.giftToday = AssetBuilder.Icon("BtnYellow"); d.giftOther = AssetBuilder.Icon("Card");
+        d.buttonOn = AssetBuilder.Icon("BtnGreen"); d.buttonOff = AssetBuilder.Icon("BtnGrey");
+
+        // The wheel. Prizes are children of the wheel picture, so they turn with it.
+        var wheel = Img("Wheel", panel, "Wheel", Color.white);
+        Place(wheel.rectTransform, Mid, new Vector2(WheelX, 20f), Vector2.one * 590f);
+        d.wheel = wheel.gameObject.AddComponent<SpinWheel>();
+        d.wheel.wheel = wheel.rectTransform;
+        d.wheel.slices = catalog.spinPrizes.Length;
+        for (int i = 0; i < catalog.spinPrizes.Length; i++)
+        {
+            var slice = Rect("Prize" + i, wheel.transform);
+            Place(slice, Mid, Vector2.zero, Vector2.zero);
+            slice.localEulerAngles = new Vector3(0f, 0f, -360f / catalog.spinPrizes.Length * i);
+            MakePrize(slice, catalog.spinPrizes[i]);
+        }
+        var pointer = Img("Pointer", panel, "Pointer", Color.white);
+        pointer.rectTransform.pivot = new Vector2(0.5f, 0.68f);           // it swings around its hole
+        Place(pointer.rectTransform, Mid, new Vector2(WheelX, 325f), new Vector2(76f, 95f));
+        d.wheel.pointer = pointer.rectTransform;
+        d.spinButton = TextButton("Spin", panel, Mid, new Vector2(WheelX, ButtonY), new Vector2(400f, 124f), "Green", "SPIN!", 62);
+        d.spinText = FitText(d.spinButton, 62);
+
+        // Seven gifts: four and three.
+        d.message = Text("Message", panel, Mid, new Vector2(GiftX, 282f), new Vector2(880f, 90f), 60, "", Palette.Red, false);
+        d.message.enableAutoSizing = true;
+        int days = catalog.dailyGifts.Length;
+        d.giftCards = new Image[days];
+        d.giftTicks = new GameObject[days];
+        for (int i = 0; i < days; i++)
+        {
+            float x = i < 4 ? (i - 1.5f) * 212f : (i - 5f) * 212f;
+            var card = d.giftCards[i] = Img("Day" + (i + 1), panel, "Card", Color.white);
+            Place(card.rectTransform, Mid, new Vector2(GiftX + x, i < 4 ? 130f : -90f), new Vector2(200f, 208f));
+            Text("Day", card.transform, Top, new Vector2(0f, -34f), new Vector2(180f, 40f), 32, "DAY " + (i + 1), Palette.Choco, false);
+            Place(Img("Gift", card.transform, "Gift", Color.white).rectTransform, Mid, new Vector2(0f, 4f), Vector2.one * (i == days - 1 ? 104f : 88f));
+            Text("Coins", card.transform, Bottom, new Vector2(0f, 38f), new Vector2(180f, 44f), 40, "+" + catalog.dailyGifts[i], Palette.Choco, false);
+            var tick = Img("Tick", card.transform, "Check", Color.white);
+            Place(tick.rectTransform, Mid, new Vector2(42f, -8f), Vector2.one * 84f);
+            d.giftTicks[i] = tick.gameObject;
+        }
+        d.giftButton = TextButton("Open", panel, Mid, new Vector2(GiftX, ButtonY), new Vector2(400f, 124f), "Green", "OPEN GIFT", 56);
+        d.giftText = FitText(d.giftButton, 56);
+
+        d.coinTarget = (RectTransform)counter.transform.parent.Find("Coin");
+        var fly = Img("FlyingCoin", screen, "Coin", Color.white);
+        Place(fly.rectTransform, Mid, Vector2.zero, Vector2.one * 90f);
+        d.flyingCoin = fly.rectTransform;
+        fly.gameObject.SetActive(false);
+    }
+
+    // The picture and words of one slice, near the rim and pointing outwards.
+    static void MakePrize(Transform slice, SpinPrize prize)
+    {
+        string icon = prize.kind == PrizeKind.Shield ? "Shield" : prize.kind == PrizeKind.Turbo ? "Flame" : "Coin";
+        string word = prize.kind == PrizeKind.Shield ? "SHIELD" : prize.kind == PrizeKind.Turbo ? "TURBO" : prize.kind == PrizeKind.DoubleCoins ? "2x" : prize.amount.ToString();
+        Text("Word", slice, Mid, new Vector2(0f, 208f), new Vector2(170f, 50f), word.Length > 4 ? 34 : 46, word, Palette.Cream);
+        Place(Img("Icon", slice, icon, Color.white).rectTransform, Mid, new Vector2(0f, 145f), Vector2.one * 72f);
+    }
+
+    // Button text that shrinks to fit two lines.
+    static TMP_Text FitText(Button b, float size)
+    {
+        var t = b.GetComponentInChildren<TMP_Text>();
+        t.enableAutoSizing = true;
+        t.fontSizeMin = 20f;
+        t.fontSizeMax = size;
+        t.margin = new Vector4(16f, 10f, 16f, 8f);
+        return t;
+    }
+
+    // Menu: Dino Blast-Off > Add Daily Rewards
+    // Adds the daily screen, its menu button and the record line to the saved scene. Running it again remakes them.
+    [MenuItem("Dino Blast-Off/Add Daily Rewards")]
+    public static void AddDailyRewards()
+    {
+        string path = Root + "/Scenes/DinoBlastOff.unity";
+        if (EditorSceneManager.GetActiveScene().path != path) EditorSceneManager.OpenScene(path);
+        AssetBuilder.ImportSprites();
+        AssetBuilder.MakeFont();
+        var ui = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+        var catalog = ui.catalog;
+        AssetBuilder.SetDailyRewards(catalog);
+
+        var coins = ui.coinTexts.ToList();
+        var backs = ui.backButtons.ToList();
+        if (ui.menuDailyButton != null) Object.DestroyImmediate(ui.menuDailyButton.gameObject);
+        if (ui.daily != null) Object.DestroyImmediate(ui.daily);
+        coins.RemoveAll(c => c == null);
+        backs.RemoveAll(b => b == null);
+        MakeDailyButton(ui.menu.transform, ui);
+        MakeDaily(ui.transform, ui, catalog, coins, backs);
+        ui.daily.transform.SetSiblingIndex(ui.missions.transform.GetSiblingIndex() + 1);   // under the ad and the fader
+        ui.coinTexts = coins.ToArray();
+        ui.backButtons = backs.ToArray();
+
+        var world = Object.FindAnyObjectByType<World>();
+        if (world.bestLine != null) Object.DestroyImmediate(world.bestLine.gameObject);
+        MakeBestLine(world);
+
+        EditorUtility.SetDirty(ui);
+        EditorUtility.SetDirty(world);
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
+        EditorSceneManager.SaveScene(ui.gameObject.scene);
+        Debug.Log("Daily rewards added");
     }
 
     // Square button with an icon and a word under it.

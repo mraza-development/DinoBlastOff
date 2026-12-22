@@ -31,6 +31,9 @@ public class Juice : MonoBehaviour
     readonly List<TextMeshPro> pops = new List<TextMeshPro>();
 
     int nextMilestone = MilestoneStep;
+    float record;                          // the best height on this level so far; 0 = nothing to beat
+
+    public void SetRecord(float height) => record = height;
 
     void Awake() => Instance = this;
 
@@ -92,9 +95,23 @@ public class Juice : MonoBehaviour
         cam.Shake(jumpShake);
     }
 
-    // Every 50 metres for the first time in a run.
+    public void CloseCall(Vector3 pos, int coins)
+    {
+        AudioManager.Instance.Play(Sfx.Star);
+        Burst(pos, Palette.Orange);
+        Pop($"CLOSE CALL! +{coins}", pos, Palette.Orange);
+    }
+
+    // The old record once, and every 50 metres for the first time in a run.
     void Milestone()
     {
+        if (record > 0f && rexy.MaxHeight > record)
+        {
+            record = 0f;
+            AudioManager.Instance.Play(Sfx.Combo);
+            Burst(rexy.transform.position, Palette.Teal);
+            Pop("NEW RECORD!", rexy.transform.position + Vector3.up * 2f, Palette.Teal);
+        }
         if (rexy.MaxHeight < nextMilestone) return;
         AudioManager.Instance.Play(Sfx.Perfect);
         Pop($"{nextMilestone} m!", rexy.transform.position + Vector3.up * 2f, Palette.Orange);

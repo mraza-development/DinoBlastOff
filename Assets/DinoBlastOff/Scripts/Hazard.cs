@@ -18,8 +18,11 @@ public class Hazard : MonoBehaviour
     public Transform twirl;                // the part that spins around the upright axis
     public float twirlSpeed;
 
+    const float CloseCallRange = 4.2f;     // a hit happens at about 2, so this is a real near miss
+
     RexyController rexy;
-    float baseY, age;
+    float baseY, age, closest;
+    bool passed;
 
     bool IsWind => windPull > 0f;
 
@@ -28,6 +31,8 @@ public class Hazard : MonoBehaviour
         rexy = target;
         baseY = transform.position.y;
         age = 0f;
+        closest = float.MaxValue;
+        passed = false;
     }
 
     void Update()
@@ -39,9 +44,22 @@ public class Hazard : MonoBehaviour
         if (spinSpeed != 0f) transform.Rotate(0f, 0f, spinSpeed * Time.deltaTime);
         if (twirl != null) twirl.Rotate(0f, twirlSpeed * Time.deltaTime, 0f, Space.Self);
 
+        if (!IsWind && !passed) WatchForCloseCall();
+
         // The two wings flap in opposite directions.
         for (int i = 0; i < wings.Length; i++)
             wings[i].localRotation = Quaternion.Euler(Mathf.Sin(age * 9f) * 35f * (i == 0 ? 1f : -1f), 0f, 0f);
+    }
+
+    // Remembers how near Rexy came, and pays him once he is safely past. Turbo and the moment
+    // after a hit do not count, because nothing can hurt him then.
+    void WatchForCloseCall()
+    {
+        if (rexy.Current != RexyController.State.Flying || rexy.IsTurbo || rexy.IsSafe) closest = float.MaxValue;
+        closest = Mathf.Min(closest, Vector2.Distance(transform.position, rexy.transform.position));
+        if (transform.position.x > rexy.transform.position.x - 1f) return;
+        passed = true;
+        if (closest < CloseCallRange) rexy.CloseCall();
     }
 
     bool IsFlyingRexy(Collider other) => other.gameObject == rexy.gameObject && rexy.Current == RexyController.State.Flying;

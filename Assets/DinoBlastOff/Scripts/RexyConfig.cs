@@ -48,4 +48,5 @@ public class RexyConfig : ScriptableObject
     public float hitFuelLoss = 0.9f;
     public float hitKnockDown = 5f;        // downward speed after a hit
     public float safeTime = 1f;            // cannot be hit again for this long
+    public int closeCallCoins = 3;         // paid for flying just past a hazard
 }

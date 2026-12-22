@@ -86,3 +86,29 @@ MonoBehaviour:
     target: 240
     reward: 500
   coinsPerMetre: 0.3
+  spinPrizes:
+  - kind: 0
+    amount: 50
+    weight: 22
+  - kind: 1
+    amount: 1
+    weight: 13
+  - kind: 0
+    amount: 100
+    weight: 17
+  - kind: 3
+    amount: 1
+    weight: 10
+  - kind: 0
+    amount: 75
+    weight: 17
+  - kind: 2
+    amount: 1
+    weight: 13
+  - kind: 0
+    amount: 150
+    weight: 6
+  - kind: 0
+    amount: 500
+    weight: 2
+  dailyGifts: 320000004b000000640000007d00000096000000c800000090010000i

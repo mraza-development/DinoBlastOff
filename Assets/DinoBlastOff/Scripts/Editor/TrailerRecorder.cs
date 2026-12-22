@@ -35,6 +35,25 @@ public static class TrailerRecorder
         public bool logo, hideGameUi, fadeIn, fadeOut;
         public float[] stills = new float[0];   // moments saved as a PNG, for the store page
         public Press[] presses = new Press[0];
+
+        [Header("Film look, see TrailerLook")]
+        public bool film;                  // calm serif titles instead of the bouncing captions
+        public int menuLevel = 9;          // which level is behind the menu
+        public float runAt = 1.7f;         // when the autopilot starts the run-up
+        public bool clumsy;                // the autopilot jumps badly and never uses the rocket
+        public float speed = 1f, speedAfter;   // slow motion, and after the moment in "on"; 0 = the same
+        public float sound = 1f;           // loudness of the game sounds
+        public float bars, barsTo = -1f;   // black bars of a cinema picture, 0 to 1
+        public float[] camFrom = new float[0], camTo = new float[0];
+        public bool grade;
+        public float saturation = 12f, contrast = 12f, exposure = 0.1f, blur;
+        public string shadows = "808080", highlights = "808080";
+        public int grass;
+        public float grassFront = -20f;    // how near to the camera grass may grow (z)
+        public bool clear;                 // take the plants and rocks away, for a free view
+        public bool noRocket;              // before the story gives the dino its rocket
+        public float leaves, leafSize = 0.4f, leafGlow;
+        public string leafColour = "E8A33C";
     }
 
     [Serializable] public class Plan
@@ -42,6 +61,8 @@ public static class TrailerRecorder
         public string output = "trailer.mp4";
         public int width = 1920, height = 1080, bitrateMbps = 16;
         public float music = 0.5f, musicFrom;
+        public bool score;                 // use the music from TrailerScore
+        public string[] only = new string[0];   // a try-out of a few shots
         public Shot[] shots;
     }
 
@@ -56,19 +77,34 @@ public static class TrailerRecorder
 
     class Frame { public byte[] jpg; public float[] sound; }
 
-    const string Folder = "Trailer", Pending = "TrailerPending";
+    const string Folder = "Trailer", Pending = "TrailerPending", PlanFile = "TrailerPlan";
     const int Fps = 60;
 
     [MenuItem("Dino Blast-Off/Trailer/Record")]
-    static void Record()
+    static void Record() => Record("plan.json");
+
+    [MenuItem("Dino Blast-Off/Trailer/Record Cinematic")]
+    static void RecordCinematic() => Record("plan_cinematic.json");
+
+    static Plan ReadPlan() => JsonUtility.FromJson<Plan>(File.ReadAllText(Folder + "/" + SessionState.GetString(PlanFile, "plan.json")));
+
+    static void Record(string file)
     {
-        var plan = JsonUtility.FromJson<Plan>(File.ReadAllText(Folder + "/plan.json"));
+        SessionState.SetString(PlanFile, file);
+        var plan = ReadPlan();
         BackUpSave();
         SessionState.SetInt("TrailerView", GameViewSize());
         PlayModeWindow.SetCustomRenderingResolution((uint)plan.width, (uint)plan.height, "Trailer " + plan.width);
         SessionState.SetBool(Pending, true);
         EditorApplication.EnterPlaymode();
     }
+
+    // If the whole Editor closed during a recording, the save is put back the next time it opens.
+    [InitializeOnLoadMethod]
+    static void RestoreAfterCrash() => EditorApplication.delayCall += () =>
+    {
+        if (!EditorApplication.isPlayingOrWillChangePlaymode && !SessionState.GetBool(Pending, false)) RestoreSave();
+    };
 
     [InitializeOnLoadMethod]
     static void Hook() => EditorApplication.playModeStateChanged += change =>
@@ -111,7 +147,7 @@ public static class TrailerRecorder
     // ---------- the recording ----------
     static IEnumerator Run(GameObject host, CanvasScaler scaler)
     {
-        var plan = JsonUtility.FromJson<Plan>(File.ReadAllText(Folder + "/plan.json"));
+        var plan = ReadPlan();
         // The Game view can need a moment to take the new size.
         for (int i = 0; i < 120 && (Screen.width != plan.width || Screen.height != plan.height); i++)
         {
@@ -126,6 +162,7 @@ public static class TrailerRecorder
         }
         var overlay = new Overlay(host, scaler);
         var bot = new Bot();
+        var look = new TrailerLook(host);
         // The music is mixed in at the end, so it runs on through every cut.
         var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetBuilder.Root + "/Audio/Music/JoyfulJungleClimax.ogg");
         clip.LoadAudioData();
@@ -133,6 +170,12 @@ public static class TrailerRecorder
         clip.GetData(tune, 0);
         double tuneStep = clip.frequency / (double)AudioSettings.outputSampleRate, tunePosition = plan.musicFrom * clip.frequency;
         if (clip.channels != 2) Debug.LogError("TRAILER the music must be stereo");
+        float StartOf(string name) => plan.shots.TakeWhile(s => s.name != name).Sum(s => s.length);
+        if (plan.score)
+        {
+            tune = TrailerScore.Make(AudioSettings.outputSampleRate, plan.shots.Sum(s => s.length) + 1f, StartOf);
+            tuneStep = 1.0;
+        }
 
         string folder = Folder + "/scout";
         Directory.CreateDirectory(folder);
@@ -161,23 +204,30 @@ public static class TrailerRecorder
         float peak = 0f;
         int clipped = 0;
 
+        var track = new System.Collections.Generic.List<float>();   // the finished sound, for checking
         var kept = new System.Collections.Generic.List<Frame>();
         for (int n = 0, attempt = 0; n < plan.shots.Length; n++)
         {
             var shot = plan.shots[n];
+            if (plan.only.Length > 0 && !plan.only.Contains(shot.name)) continue;
+            if (plan.score) tunePosition = StartOf(shot.name) * (double)AudioSettings.outputSampleRate;
+            string film = FilmFile(shot);
+            if (plan.score && LoadFilm(film, kept)) goto titles;      // filmed in an earlier run
             int seed = shot.seed + attempt;
             Prepare(shot);
             typeof(GameManager).GetMethod("Reload", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { shot.level });
             yield return null;
             yield return null;
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = -1;
+            Application.targetFrameRate = 30;         // gives the graphics chip a moment to rest
             Random.InitState(seed);
             AudioManager.Instance.StopMusic();
             var ui = UnityEngine.Object.FindAnyObjectByType<UIManager>();
             if (shot.hideGameUi) ui.GetComponent<Canvas>().enabled = false;
             ui.hud.GetComponent<HUD>().hintText.enabled = false;             // the trailer has its own captions
-            bot.NewRun(log);
+            bot.NewRun(log, shot);
+            look.Begin(shot);
+            float played = 0f, since = 0f;           // game time, and film time since the moment came
             log.AppendLine($"--- {n} {shot.name} level {shot.level + 1} dino {shot.dino} seed {seed}");
 
             // 1. Play. Frames are kept in memory. A shot that waits for a moment only remembers the
@@ -194,7 +244,14 @@ public static class TrailerRecorder
                         Random.InitState(seed);       // the same seed gives the same spin every time
                         Find(ui, p.button).onClick.Invoke();
                     }
-                bot.Play(f / (float)Fps);
+                // Full speed until the shot starts, then slow motion if the shot asks for it.
+                float pace = f < first ? 1f : !waiting && shot.on != "" && shot.speedAfter > 0f ? shot.speedAfter : shot.speed;
+                Time.timeScale = pace;
+                bot.Play(played);
+                if (shot.on == "") look.Move(kept.Count / (float)wanted, f / (float)Fps);
+                else look.Move(waiting ? 0f : 1f - Mathf.Pow(1f - Mathf.Clamp01(since / (shot.length - shot.before)), 2f), f / (float)Fps);
+                if (!waiting) since += 1f / Fps;
+                played += pace / Fps;
                 yield return new WaitForEndOfFrame();
                 var frame = new Frame();
                 using (var sound = new NativeArray<float>(AudioRenderer.GetSampleCountForCaptureFrame() * 2, Allocator.Temp))
@@ -208,14 +265,19 @@ public static class TrailerRecorder
                 kept.Add(frame);
                 if (waiting && bot.Happened.Contains(shot.on) && kept.Count > before) waiting = false;
                 else if (waiting && kept.Count > before) kept.RemoveAt(0);
-                if (shot.on != "") failed = bot.Happened.Contains("HIT") && !waiting || bot.Happened.Contains("landed") || waiting && (bot.Happened.Contains("WON") || f > 45 * Fps);
+                if (shot.on != "") failed = bot.Happened.Contains("HIT") && !waiting || bot.Happened.Contains("landed") && shot.on != "landed" || waiting && (bot.Happened.Contains("WON") || played > 45f);
             }
             if (failed)
             {
                 if (++attempt < 8) { n--; continue; }
                 Debug.LogError($"TRAILER shot {shot.name}: '{shot.on}' did not happen in 8 runs");
             }
+            if (plan.score && !failed) SaveFilm(film, kept);
+        titles:
             attempt = 0;
+            Time.timeScale = 1f;
+            System.Threading.Thread.Sleep(3000);         // a rest for the graphics chip
+            foreach (var c in Camera.allCameras) c.enabled = false;   // the kept pictures cover everything anyway
 
             // 2. Show the kept frames again, now with the captions on top, and write them to the video.
             for (int f = 0; f < kept.Count; f++)
@@ -230,11 +292,13 @@ public static class TrailerRecorder
                 for (int i = 0; i < mix.Length; i++)
                 {
                     int at = (int)tunePosition % (tune.Length / 2);
-                    mix[i] = (mix[i] + tune[at * 2 + i % 2] * plan.music) * fade;
+                    mix[i] = (mix[i] * shot.sound + tune[at * 2 + i % 2] * plan.music) * (plan.score ? 1f : fade);
+                    if (plan.score) mix[i] = (float)Math.Tanh(mix[i]);          // never harsher than the limit
                     if (i % 2 == 1) tunePosition += tuneStep;
                     peak = Mathf.Max(peak, Mathf.Abs(mix[i]));
                     if (Mathf.Abs(mix[i]) >= 0.999f) clipped++;
                 }
+                track.AddRange(mix);
                 encoder.AddFrame(picture);
                 using (var sound = new NativeArray<float>(mix, Allocator.Temp)) encoder.AddSamples(sound);
                 if (shot.stills.Any(s => Mathf.RoundToInt(s * Fps) == f)) File.WriteAllBytes($"{Folder}/still_{shot.name}_{f}.png", picture.EncodeToPNG());
@@ -246,14 +310,60 @@ public static class TrailerRecorder
         AudioRenderer.Stop();
         AudioListener.volume = 1f;
         bot.Remove();
+        look.Remove();
         Time.captureFramerate = 0;
         Time.fixedDeltaTime = oldStep;
         input.editorInputBehaviorInPlayMode = oldBehaviour;
         input.backgroundBehavior = oldFocus;
 
+        var bytes = new byte[track.Count * 4];
+        Buffer.BlockCopy(track.ToArray(), 0, bytes, 0, bytes.Length);
+        File.WriteAllBytes(folder + "/sound.raw", bytes);
         File.WriteAllText(Folder + "/log.txt", log.ToString());
         Debug.Log($"TRAILER done: {saved} frames, {saved / (float)Fps:0.0} s, loudest sample {peak:0.000}, {clipped} at the limit");
         EditorApplication.ExitPlaymode();
+    }
+
+    // ---------- filmed shots on disk ----------
+    // Recording is heavy for a small graphics chip. Each shot is kept on disk, so after a crash, or when
+    // only the titles change, the next recording films only what is missing. The file name contains a
+    // number made from the settings that change the picture; other settings give another file.
+    static string FilmFile(Shot shot)
+    {
+        var s = JsonUtility.FromJson<Shot>(JsonUtility.ToJson(shot));
+        s.caption = s.small = ""; s.captionY = s.captionAt = s.captionFor = s.bars = s.barsTo = s.sound = 0f;
+        s.fadeIn = s.fadeOut = s.logo = s.film = false; s.stills = new float[0];
+        return $"{Folder}/shots/{shot.name}_{Hash128.Compute(JsonUtility.ToJson(s))}.film";
+    }
+
+    static void SaveFilm(string path, System.Collections.Generic.List<Frame> frames)
+    {
+        Directory.CreateDirectory(Folder + "/shots");
+        using (var w = new BinaryWriter(File.Create(path + ".part")))
+        {
+            w.Write(frames.Count);
+            foreach (var f in frames)
+            {
+                w.Write(f.jpg.Length); w.Write(f.jpg);
+                w.Write(f.sound.Length);
+                foreach (float x in f.sound) w.Write(x);
+            }
+        }
+        File.Move(path + ".part", path);                 // the real name only when it is complete
+    }
+
+    static bool LoadFilm(string path, System.Collections.Generic.List<Frame> frames)
+    {
+        if (!File.Exists(path)) return false;
+        frames.Clear();
+        using (var r = new BinaryReader(File.OpenRead(path)))
+            for (int i = r.ReadInt32(); i > 0; i--)
+            {
+                var f = new Frame { jpg = r.ReadBytes(r.ReadInt32()), sound = new float[r.ReadInt32()] };
+                for (int k = 0; k < f.sound.Length; k++) f.sound[k] = r.ReadSingle();
+                frames.Add(f);
+            }
+        return true;
     }
 
     // A made-up save for the shot, kept in memory.
@@ -261,7 +371,7 @@ public static class TrailerRecorder
     {
         var s = SaveSystem.Data;
         s.coins = 1250;
-        s.unlockedLevel = SaveData.LevelCount - 1;
+        s.unlockedLevel = shot.menuLevel;
         s.stars = new[] { 3, 3, 2, 3, 3, 2, 3, 2, 3, 2 };
         s.ownedDinos = Enumerable.Repeat(true, 6).ToArray();
         s.currentDino = shot.dino;
@@ -342,7 +452,8 @@ public static class TrailerRecorder
         readonly RawImage film;
         readonly Canvas canvas;
         readonly Texture2D filmPicture = new Texture2D(2, 2);
-        readonly Image logo, fade;
+        readonly Image logo, fade, topBar, bottomBar;
+        readonly TMP_FontAsset playful, calm;
 
         public Overlay(GameObject host, CanvasScaler scaler)
         {
@@ -362,6 +473,16 @@ public static class TrailerRecorder
             logo.preserveAspect = true;
             logo.rectTransform.sizeDelta = new Vector2(1240f, 620f);
             logo.rectTransform.anchoredPosition = new Vector2(0f, 110f);
+            topBar = Child("TopBar").gameObject.AddComponent<Image>();
+            bottomBar = Child("BottomBar").gameObject.AddComponent<Image>();
+            topBar.color = bottomBar.color = Color.black;
+            topBar.rectTransform.sizeDelta = bottomBar.rectTransform.sizeDelta = new Vector2(2000f, 400f);
+            playful = AssetBuilder.Font;
+            calm = TMP_FontAsset.CreateFontAsset("Palatino Linotype", "Regular", 90);
+            calm.material.EnableKeyword("UNDERLAY_ON");       // a soft shadow, so titles can be read on a bright sky
+            calm.material.SetColor("_UnderlayColor", new Color(0.12f, 0.04f, 0.04f, 0.75f));
+            calm.material.SetFloat("_UnderlaySoftness", 0.7f);
+            calm.material.SetFloat("_UnderlayDilate", 0.45f);
             caption = Words("Caption", 124f, Palette.Yellow);
             small = Words("Small", 54f, Palette.Cream);
             fade = Child("Fade").gameObject.AddComponent<Image>();
@@ -397,6 +518,12 @@ public static class TrailerRecorder
 
         public void Show(Shot shot, float t, float length)
         {
+            float open = Mathf.Lerp(shot.bars, shot.barsTo < 0f ? shot.bars : shot.barsTo, Mathf.SmoothStep(0f, 1f, t / 0.9f));
+            topBar.rectTransform.anchoredPosition = new Vector2(0f, 540f + 200f - open * 138f);      // 138 = a 2.39 : 1 picture
+            bottomBar.rectTransform.anchoredPosition = -topBar.rectTransform.anchoredPosition;
+            if (shot.film) { ShowFilm(shot, t, length); return; }
+            Style(caption, playful, AssetBuilder.OutlineFont, 124f, Palette.Yellow, 0f);
+            Style(small, playful, AssetBuilder.OutlineFont, 54f, Palette.Cream, 0f);
             bool over = shot.captionFor > 0f && t > shot.captionAt + shot.captionFor;
             caption.text = over ? "" : shot.caption;
             small.text = shot.small;
@@ -406,11 +533,40 @@ public static class TrailerRecorder
             caption.rectTransform.anchoredPosition = new Vector2(0f, shot.captionY - 540f);
             small.rectTransform.anchoredPosition = new Vector2(0f, shot.captionY - 540f - 100f);
             logo.enabled = shot.logo;
+            logo.rectTransform.anchoredPosition = new Vector2(0f, 110f);
             logo.transform.localScale = Vector3.one * Pop(t);
             float dark = 0f;
             if (shot.fadeIn) dark = 1f - t / 0.5f;
             if (shot.fadeOut) dark = Mathf.Max(dark, 1f - (length - t) / 0.8f);
             fade.color = new Color(0.1f, 0.05f, 0.05f, Mathf.Clamp01(dark));
+        }
+
+        static void Style(TMP_Text text, TMP_FontAsset font, Material material, float size, Color colour, float spacing)
+        {
+            text.font = font; text.fontSharedMaterial = material; text.fontSize = size; text.color = colour; text.characterSpacing = spacing;
+        }
+
+        // Titles that fade in and slowly drift apart, a logo that fades in, and black at the start and end.
+        void ShowFilm(Shot shot, float t, float length)
+        {
+            float end = shot.captionFor > 0f ? shot.captionAt + shot.captionFor : length + 9f;
+            float seen(float from) => Mathf.SmoothStep(0f, 1f, Mathf.Min((t - from) / 0.6f, (end - t) / 0.4f));
+            var cream = new Color(1f, 0.96f, 0.88f, seen(shot.captionAt));
+            Style(caption, calm, calm.material, 66f, cream, 14f + (t - shot.captionAt) * 2.2f);
+            cream.a = seen(shot.captionAt + 0.8f);
+            Style(small, calm, calm.material, 48f, cream, 10f);
+            caption.text = shot.caption; small.text = shot.small;
+            caption.transform.localScale = small.transform.localScale = Vector3.one;
+            caption.rectTransform.anchoredPosition = new Vector2(0f, shot.captionY - 540f);
+            small.rectTransform.anchoredPosition = new Vector2(0f, shot.captionY - 540f - 80f);
+            logo.enabled = shot.logo;
+            logo.color = new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, (t - 0.5f) / 0.8f));
+            logo.transform.localScale = Vector3.one * (0.66f + t * 0.01f);       // above the walking dino
+            logo.rectTransform.anchoredPosition = new Vector2(0f, 150f);
+            float dark = 0f;
+            if (shot.fadeIn) dark = 1f - t / 1.6f;
+            if (shot.fadeOut) dark = Mathf.Max(dark, 1f - (length - t) / 0.7f);
+            fade.color = new Color(0f, 0f, 0f, Mathf.Clamp01(dark));
         }
 
         // 0 to 1 in a quarter of a second, going a little too far on the way.
@@ -426,18 +582,21 @@ public static class TrailerRecorder
     // holds or lets go so that Rexy meets the next fruit, ring or coin, and steers past hazards.
     class Bot
     {
-        const float RunAt = 1.7f;
+        Shot shot;
         readonly Keyboard keyboard = InputSystem.AddDevice<Keyboard>("TrailerBot");
         RexyController rexy;
         System.Text.StringBuilder log;
         SaveData save;
         int hits, coins, combos, rings, powers;
         bool wasEnded, wasWindy;
+        RexyController.State state;
 
         public readonly System.Collections.Generic.HashSet<string> Happened = new System.Collections.Generic.HashSet<string>();   // in this frame
 
-        public void NewRun(System.Text.StringBuilder to)
+        public void NewRun(System.Text.StringBuilder to, Shot next)
         {
+            shot = next;
+            state = RexyController.State.Ready;
             log = to;
             rexy = UnityEngine.Object.FindAnyObjectByType<RexyController>();
             save = SaveSystem.Data;
@@ -459,15 +618,15 @@ public static class TrailerRecorder
             {
                 case RexyController.State.Walking:
                 case RexyController.State.Ready:
-                    Space(t >= RunAt && Mathf.RoundToInt(t * Fps) % 10 < 5);
+                    Space(t >= shot.runAt && Mathf.RoundToInt(t * Fps) % 10 < 5);
                     break;
                 case RexyController.State.Running:
                     // The needle is drawn at x = 0 in the middle of the bar. Late in the run-up is more exciting.
                     float needle = rexy.timingBar.needle.anchoredPosition.x / (rexy.timingBar.barWidth / 2f);
-                    Space(rexy.transform.position.x > 22f && Mathf.Abs(needle) < 0.08f);
+                    Space(!shot.clumsy && rexy.transform.position.x > 22f && Mathf.Abs(needle) < 0.08f);
                     break;
                 case RexyController.State.Flying:
-                    Space(WantsThrust());
+                    Space(!shot.clumsy && WantsThrust());
                     break;
                 default: Space(false); break;
             }
@@ -511,6 +670,12 @@ public static class TrailerRecorder
             bool windy = UnityEngine.Object.FindObjectsByType<Hazard>(FindObjectsInactive.Exclude).Any(h => h.kind == Hazard.Kind.Whirlwind && Vector2.Distance(h.transform.position, rexy.transform.position) < 10f);
             if (windy && !wasWindy) Say("whirlwind");
             wasWindy = windy;
+            if (rexy.Current != state)
+            {
+                state = rexy.Current;
+                if (state == RexyController.State.Running) Say("run");
+                if (state == RexyController.State.Flying) Say("jump");
+            }
             if (rexy.Hits != hits) { hits = rexy.Hits; Say("HIT"); }
             if (rexy.Coins >= coins + 3) Say("close call");
             coins = rexy.Coins;

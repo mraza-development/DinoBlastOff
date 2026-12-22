@@ -56,3 +56,4 @@ Desktop.ini
 # Trailer videos and working files (only the shot list is kept)
 /Trailer/*
 !/Trailer/plan.json
+!/Trailer/plan_cinematic.json

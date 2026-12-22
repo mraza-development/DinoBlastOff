@@ -232,6 +232,7 @@ public class RexyController : MonoBehaviour
     public void StartTurbo()
     {
         turboUntil = Time.time + cfg.turboTime;
+        Boost(0f);                         // stop falling, or a low turbo could still end on the ground
         Missions.Add(Stat.Powers);
         Juice.Instance.Power(transform.position, "TURBO!", Palette.Yellow);
     }

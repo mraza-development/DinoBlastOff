@@ -31,6 +31,7 @@ public class Juice : MonoBehaviour
     readonly List<TextMeshPro> pops = new List<TextMeshPro>();
 
     int nextMilestone = MilestoneStep;
+    float lastPopTime = -10f, lastPopOffset;
     float record;                          // the best height on this level so far; 0 = nothing to beat
 
     public void SetRecord(float height) => record = height;
@@ -157,7 +158,15 @@ public class Juice : MonoBehaviour
         if (GameManager.State != GameState.Paused) Time.timeScale = 1f;
     }
 
-    void Pop(string text, Vector3 pos, Color colour) => StartCoroutine(PopRoutine(text, pos + Vector3.up * 2f, colour));
+    // Two texts at almost the same moment would cover each other, so the second one starts above the first.
+    void Pop(string text, Vector3 pos, Color colour)
+    {
+        const float Gap = 1.6f;
+        float lastIsAt = lastPopOffset + (Time.time - lastPopTime) * popRiseSpeed;
+        lastPopOffset = lastIsAt < Gap ? lastIsAt + Gap : 0f;
+        lastPopTime = Time.time;
+        StartCoroutine(PopRoutine(text, pos + Vector3.up * (2f + lastPopOffset), colour));
+    }
 
     // Text that jumps out, floats up and fades. The text objects are pooled.
     IEnumerator PopRoutine(string text, Vector3 pos, Color colour)

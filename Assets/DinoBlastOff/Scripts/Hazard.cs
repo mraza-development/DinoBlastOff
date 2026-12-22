@@ -55,8 +55,10 @@ public class Hazard : MonoBehaviour
     // after a hit do not count, because nothing can hurt him then.
     void WatchForCloseCall()
     {
-        if (rexy.Current != RexyController.State.Flying || rexy.IsTurbo || rexy.IsSafe) closest = float.MaxValue;
-        closest = Mathf.Min(closest, Vector2.Distance(transform.position, rexy.transform.position));
+        float distance = Vector2.Distance(transform.position, rexy.transform.position);
+        bool inDanger = rexy.Current == RexyController.State.Flying && !rexy.IsTurbo && !rexy.IsSafe;
+        if (distance < CloseCallRange && !inDanger) { passed = true; return; }   // too easy: this one never pays
+        closest = Mathf.Min(closest, distance);
         if (transform.position.x > rexy.transform.position.x - 1f) return;
         passed = true;
         if (closest < CloseCallRange) rexy.CloseCall();
